@@ -100,6 +100,17 @@
       ]
     };
 
+    // October 2026: placeholders are ready on all dates except 14, 21, 23, and 27.
+    // Replace each "메시지를 입력해 주세요" line with your real message.
+    const emptyOctoberDays = [14, 21, 23, 27];
+    for (let day = 1; day <= 31; day += 1) {
+      if (emptyOctoberDays.includes(day)) continue;
+      const key = `2026-10-${String(day).padStart(2, "0")}`;
+      if (!messagesByDate[key]) {
+        messagesByDate[key] = [{ text: "메시지를 입력해 주세요", time: "" }];
+      }
+    }
+
     const calendarGrid = document.getElementById("calendarGrid");
     const calendarTitle = document.getElementById("calendarTitle");
     const calendarView = document.getElementById("calendarView");
