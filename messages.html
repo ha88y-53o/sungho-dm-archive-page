@@ -6,6 +6,39 @@
   <meta name="theme-color" content="#ffffff">
   <title>메시지 — 성호 아카이브</title>
   <link rel="stylesheet" href="styles.css">
+  <style>
+    .message-phone { width: min(100%, 390px); }
+    .message-screen { position: absolute; inset: 42px 0 0; display: block; padding: 0; }
+    .calendar-view { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 18px 18px 22px; background: #fff; }
+    .calendar-header { display: grid; grid-template-columns: 42px 1fr 42px; align-items: center; min-height: 58px; }
+    .calendar-header h1 { margin: 0; text-align: center; font-size: 19px; font-weight: 600; }
+    .calendar-nav { width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; font: 30px/1 Arial, sans-serif; }
+    .calendar-nav:hover:not(:disabled) { background: #f3f1ee; }
+    .calendar-nav:disabled { color: #ccc; cursor: default; }
+    .calendar-weekdays, .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; }
+    .calendar-weekdays { align-items: center; min-height: 48px; border-bottom: 1px solid #f0efed; color: var(--muted); font-size: 12px; }
+    .calendar-weekdays span:first-child { color: #c27a70; }
+    .calendar-grid { flex: 1; grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 3px 1px; min-height: 0; padding-top: 6px; }
+    .calendar-day { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; margin: 2px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; font: 500 15px var(--sans); }
+    .calendar-day:not(.calendar-spacer):hover { background: #f4f1ed; }
+    .calendar-day.has-message::after { position: absolute; bottom: 13%; left: 50%; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); content: ""; transform: translateX(-50%); }
+    .calendar-spacer { pointer-events: none; }
+    .date-chat-view { position: absolute; inset: 0; display: none; flex-direction: column; background: #fff; }
+    .date-chat-view.is-visible { display: flex; }
+    .calendar-view.is-hidden { display: none; }
+    .message-chat-topbar { flex: 0 0 58px; }
+    .message-chat-topbar .chat-back { display: grid; place-items: center; width: 28px; height: 40px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+    .message-chat-date { margin-left: auto; color: #888; font-size: 11px; }
+    .message-chat-body { position: relative; inset: auto; flex: 1; min-height: 0; overflow-y: auto; padding: 14px; }
+    .message-chat-body .chat-date { margin-top: 2px; }
+    .message-empty { margin: 22px 4px; color: #888; font-size: 13px; text-align: center; }
+    @media (max-width: 600px) {
+      .message-phone { width: min(100%, 390px); }
+      .calendar-view { padding: 14px 13px 18px; }
+      .calendar-weekdays { min-height: 42px; }
+      .calendar-day { margin: 1px; font-size: 14px; }
+    }
+  </style>
 </head>
 <body>
   <header class="site-header">
@@ -21,23 +54,31 @@
     <div class="phone message-phone">
       <div class="phone-screen">
         <div class="phone-status" aria-hidden="true"><span>9:41</span><span>●●● &nbsp; ▰</span></div>
-        <div class="message-screen">
-          <section class="calendar-panel" aria-label="메시지 날짜 선택">
+
+        <section class="message-screen">
+          <div class="calendar-view" id="calendarView" aria-label="달력">
             <div class="calendar-header">
               <button class="calendar-nav" id="previousMonth" type="button" aria-label="이전 달">‹</button>
-              <h2 id="calendarTitle" aria-live="polite"></h2>
+              <h1 id="calendarTitle" aria-live="polite"></h1>
               <button class="calendar-nav" id="nextMonth" type="button" aria-label="다음 달">›</button>
             </div>
             <div class="calendar-weekdays" aria-hidden="true">
               <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
             </div>
             <div class="calendar-grid" id="calendarGrid"></div>
+          </div>
+
+          <section class="date-chat-view" id="dateChatView" aria-label="선택한 날짜의 대화" aria-live="polite">
+            <div class="chat-topbar message-chat-topbar">
+              <button class="chat-back" id="backToCalendar" type="button" aria-label="달력으로 돌아가기">‹</button>
+              <img class="chat-avatar" src="IMG_8203.jpeg" alt="">
+              <span class="chat-name">박성호</span>
+              <span class="message-chat-date" id="chatDate"></span>
+            </div>
+            <div class="chat-messages message-chat-body" id="chatMessages"></div>
+            <div class="chat-compose" aria-hidden="true"><span>메시지 보내기</span><span>＋</span></div>
           </section>
-          <section class="selected-messages" aria-live="polite" aria-label="선택한 날짜의 메시지">
-            <div class="selected-date" id="selectedDate"></div>
-            <div class="message-list" id="messageList"></div>
-          </section>
-        </div>
+        </section>
       </div>
     </div>
   </main>
@@ -61,15 +102,15 @@
 
     const calendarGrid = document.getElementById("calendarGrid");
     const calendarTitle = document.getElementById("calendarTitle");
-    const selectedDate = document.getElementById("selectedDate");
-    const messageList = document.getElementById("messageList");
+    const calendarView = document.getElementById("calendarView");
+    const dateChatView = document.getElementById("dateChatView");
+    const chatDate = document.getElementById("chatDate");
+    const chatMessages = document.getElementById("chatMessages");
     let visibleYear = 2026;
     let visibleMonth = 9;
-    let selectedKey = "2026-10-01";
 
-    const dateFormatter = new Intl.DateTimeFormat("ko-KR", {
-      year: "numeric", month: "long", day: "numeric", weekday: "long"
-    });
+    const monthFormatter = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long" });
+    const dateFormatter = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
 
     function keyForDate(year, month, day) {
       return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
@@ -77,15 +118,12 @@
 
     function renderCalendar() {
       calendarGrid.replaceChildren();
-      calendarTitle.textContent = new Intl.DateTimeFormat("ko-KR", {
-        year: "numeric", month: "long"
-      }).format(new Date(visibleYear, visibleMonth, 1));
+      calendarTitle.textContent = monthFormatter.format(new Date(visibleYear, visibleMonth, 1));
+      document.getElementById("previousMonth").disabled = visibleYear === 2026 && visibleMonth === 9;
 
       const firstDay = new Date(visibleYear, visibleMonth, 1).getDay();
       const daysInMonth = new Date(visibleYear, visibleMonth + 1, 0).getDate();
-      const cellCount = 42;
-
-      for (let cell = 0; cell < cellCount; cell += 1) {
+      for (let cell = 0; cell < 42; cell += 1) {
         const day = cell - firstDay + 1;
         if (day < 1 || day > daysInMonth) {
           const spacer = document.createElement("span");
@@ -96,51 +134,78 @@
         }
 
         const key = keyForDate(visibleYear, visibleMonth, day);
+        const date = new Date(visibleYear, visibleMonth, day);
         const button = document.createElement("button");
         button.type = "button";
         button.className = "calendar-day";
         button.textContent = day;
-        button.setAttribute("aria-label", dateFormatter.format(new Date(visibleYear, visibleMonth, day)));
-        button.setAttribute("aria-pressed", String(key === selectedKey));
+        button.setAttribute("aria-label", dateFormatter.format(date));
         if (messagesByDate[key]) button.classList.add("has-message");
-        if (key === selectedKey) button.classList.add("is-selected");
-        button.addEventListener("click", () => {
-          selectedKey = key;
-          renderCalendar();
-          renderMessages();
-        });
+        button.addEventListener("click", () => openDate(key));
         calendarGrid.appendChild(button);
       }
     }
 
-    function renderMessages() {
-      const [year, month, day] = selectedKey.split("-").map(Number);
-      selectedDate.textContent = dateFormatter.format(new Date(year, month - 1, day));
-      messageList.replaceChildren();
+    function openDate(key) {
+      const [year, month, day] = key.split("-").map(Number);
+      const date = new Date(year, month - 1, day);
+      chatDate.textContent = dateFormatter.format(date);
+      chatMessages.replaceChildren();
 
-      const messages = messagesByDate[selectedKey];
+      const dateGroup = document.createElement("section");
+      dateGroup.className = "date-group";
+      const dateLabel = document.createElement("div");
+      dateLabel.className = "chat-date";
+      const dateLabelText = document.createElement("span");
+      dateLabelText.textContent = dateFormatter.format(date);
+      dateLabel.appendChild(dateLabelText);
+      dateGroup.appendChild(dateLabel);
+
+      const messages = messagesByDate[key];
       if (!messages) {
         const empty = document.createElement("p");
-        empty.className = "no-messages";
+        empty.className = "message-empty";
         empty.textContent = "이 날짜에는 메시지가 없어요.";
-        messageList.appendChild(empty);
-        return;
+        dateGroup.appendChild(empty);
+      } else {
+        const chatMessage = document.createElement("div");
+        chatMessage.className = "chat-message";
+        const avatar = document.createElement("img");
+        avatar.className = "message-avatar";
+        avatar.src = "IMG_8203.jpeg";
+        avatar.alt = "";
+        chatMessage.appendChild(avatar);
+
+        const content = document.createElement("div");
+        content.className = "message-content";
+        const sender = document.createElement("span");
+        sender.className = "sender-name";
+        sender.textContent = "박성호";
+        content.appendChild(sender);
+
+        messages.forEach((message) => {
+          const row = document.createElement("div");
+          row.className = "message-row";
+          const bubble = document.createElement("p");
+          bubble.className = "bubble";
+          bubble.textContent = message.text;
+          row.appendChild(bubble);
+          if (message.time) {
+            const time = document.createElement("time");
+            time.textContent = message.time;
+            row.appendChild(time);
+          }
+          content.appendChild(row);
+        });
+
+        chatMessage.appendChild(content);
+        dateGroup.appendChild(chatMessage);
       }
 
-      messages.forEach((message) => {
-        const row = document.createElement("div");
-        row.className = "saved-bubble-row";
-        const bubble = document.createElement("p");
-        bubble.className = "saved-bubble";
-        bubble.textContent = message.text;
-        row.appendChild(bubble);
-        if (message.time) {
-          const time = document.createElement("time");
-          time.textContent = message.time;
-          row.appendChild(time);
-        }
-        messageList.appendChild(row);
-      });
+      chatMessages.appendChild(dateGroup);
+      calendarView.classList.add("is-hidden");
+      dateChatView.classList.add("is-visible");
+      document.getElementById("backToCalendar").focus();
     }
 
     function changeMonth(offset) {
@@ -157,8 +222,12 @@
 
     document.getElementById("previousMonth").addEventListener("click", () => changeMonth(-1));
     document.getElementById("nextMonth").addEventListener("click", () => changeMonth(1));
+    document.getElementById("backToCalendar").addEventListener("click", () => {
+      dateChatView.classList.remove("is-visible");
+      calendarView.classList.remove("is-hidden");
+    });
+
     renderCalendar();
-    renderMessages();
   </script>
 </body>
 </html>
