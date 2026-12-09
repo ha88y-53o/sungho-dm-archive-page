@@ -16,17 +16,181 @@
       <a href="voice.html">Voice</a>
     </nav>
   </header>
-  <main class="page-main">
-    <a class="back-link" href="index.html">← 홈</a>
-    <p class="eyebrow">글 기록 · 01</p>
-    <h1>메시지</h1>
-    <p class="page-intro">메시지를 날짜순으로 모아두었어요.</p>
-    <section class="empty-state" aria-label="메시지 아카이브">
-      <span class="empty-mark" aria-hidden="true">✳</span>
-      <h2>이곳에서 기록을 시작해 보세요.</h2>
-      <p>아래 안내를 지우고 메시지를 추가해 주세요. 공유 허가를 받은 내용만 게시해 주세요.</p>
-    </section>
+
+  <main class="message-main">
+    <div class="phone message-phone">
+      <div class="phone-screen">
+        <div class="phone-status" aria-hidden="true"><span>9:41</span><span>●●● &nbsp; ▰</span></div>
+        <div class="chat-topbar">
+          <span class="chat-back" aria-hidden="true">‹</span>
+          <img class="chat-avatar" src="IMG_8203.jpeg" alt="박성호">
+          <span class="chat-name">박성호</span>
+          <span class="chat-menu" aria-hidden="true">···</span>
+        </div>
+
+        <div class="message-screen">
+          <section class="calendar-panel" aria-label="메시지 날짜 선택">
+            <div class="calendar-header">
+              <button class="calendar-nav" id="previousMonth" type="button" aria-label="이전 달">‹</button>
+              <h2 id="calendarTitle" aria-live="polite"></h2>
+              <button class="calendar-nav" id="nextMonth" type="button" aria-label="다음 달">›</button>
+            </div>
+            <div class="calendar-weekdays" aria-hidden="true">
+              <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+            </div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+          </section>
+
+          <section class="selected-messages" aria-live="polite">
+            <div class="selected-date" id="selectedDate"></div>
+            <div class="message-list" id="messageList"></div>
+          </section>
+        </div>
+
+        <div class="chat-compose" aria-hidden="true"><span>메시지 보내기</span><span>＋</span></div>
+      </div>
+    </div>
   </main>
+
   <footer class="site-footer"><span>마음을 담아 만들었어요.</span><a href="index.html">홈으로 ↗</a></footer>
+
+  <script>
+    const messagesByDate = {
+      "2026-10-01": [
+        { text: "나 와써", time: "06:54" }
+      ],
+      "2026-10-05": [
+        { text: "나는 무대 준비하고 있어", time: "" },
+        { text: "밥도 잘 챙겨 먹구 있었엉", time: "" },
+        { text: "뉴욕 거리 보면서 힐링 좀 했어", time: "" },
+        { text: "몸이 무거울 땐 마음이라도 가벼워야지", time: "07:00" }
+      ],
+      "2026-11-21": [
+        { text: "메시지를 입력해 주세요", time: "" },
+        { text: "메시지를 입력해 주세요", time: "20:18" }
+      ]
+    };
+
+    const calendarGrid = document.getElementById("calendarGrid");
+    const calendarTitle = document.getElementById("calendarTitle");
+    const selectedDate = document.getElementById("selectedDate");
+    const messageList = document.getElementId("messageList");
+
+    let visibleYear = 2026;
+    let visibleMonth = 10;
+    let selectedKey = "2026-11-21";
+
+    const formatter = new Intl.DateTimeFormat("ko-KR", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      weekday: "long"
+    });
+
+    function keyForDate(year, month, day) {
+      return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    }
+
+    function renderCalendar() {
+      calendarGrid.replaceChildren();
+      calendarTitle.textContent = new Intl.DateTimeFormat("ko-KR", {
+        year: "numeric",
+        month: "long"
+      }).format(new Date(visibleYear, visibleMonth, 1));
+
+      const firstDay = new Date(visibleYear, visibleMonth, 1).getDay();
+      const daysInMonth = new Date(visibleYear, visibleMonth + 1, 0).getDate();
+
+      for (let i = 0; i < firstDay; i += 1) {
+        const spacer = document.createElement("span");
+        spacer.className = "calendar-day calendar-spacer";
+        calendarGrid.appendChild(spacer);
+      }
+
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        const key = keyForDate(visibleYear, visibleMonth, day);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "calendar-day";
+        button.textContent = day;
+        button.setAttribute("aria-label", formatter.format(new Date(visibleYear, visibleMonth, day)));
+
+        if (messagesByDate[key]) button.classList.add("has-message");
+        if (key === selectedKey) button.classList.add("is-selected");
+
+        button.addEventListener("click", () => {
+          selectedKey = key;
+          renderCalendar();
+          renderMessages();
+        });
+
+        calendarGrid.appendChild(button);
+      }
+    }
+
+    function renderMessages() {
+      const [year, month, day] = selectedKey.split("-").map(Number);
+      selectedDate.textContent = formatter.format(new Date(year, month - 1, day));
+      messageList.replaceChildren();
+
+      const messages = messagesByDate[selectedKey];
+      if (!messages) {
+        const empty = document.createElement("p");
+        empty.className = "no-messages";
+        empty.textContent = "이 날짜에는 메시지가 없어요.";
+        messageList.appendChild(empty);
+        return;
+      }
+
+      messages.forEach((message, index) => {
+        const row = document.createElement("div");
+        row.className = "saved-message";
+
+        if (index === 0) {
+          const sender = document.createElement("div");
+          sender.className = "saved-sender";
+          sender.innerHTML = '<img src="IMG_8203.jpeg" alt=""><span>박성호</span>'; 
+          row.appendChild(sender);
+        }
+
+        const bubbleRow = document.createElement("div");
+        bubbleRow.className = "saved-bubble-row";
+        const bubble = document.createElement("p");
+        bubble.className = "saved-bubble";
+        bubble.textContent = message.text;
+        bubbleRow.appendChild(bubble);
+
+        if (message.time) {
+          const time = document.createElement("time");
+          time.textContent = message.time;
+          bubbleRow.appendChild(time);
+        }
+
+        row.appendChild(bubbleRow);
+        messageList.appendChild(row);
+      });
+    }
+
+    document.getElementById("previousMonth").addEventListener("click", () => {
+      visibleMonth -= 1;
+      if (visibleMonth < 0) {
+        visibleMonth = 11;
+        visibleYear -= 1;
+      }
+      renderCalendar();
+    });
+
+    document.getElementById("nextMonth").addEventListener("click", () => {
+      visibleMonth += 1;
+      if (visibleMonth > 11) {
+        visibleMonth = 0;
+        visibleYear += 1;
+      }
+      renderCalendar();
+    });
+
+    renderCalendar();
+    renderMessages();
+  </script>
 </body>
 </html>
