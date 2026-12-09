@@ -43,7 +43,7 @@ nav a:hover, nav a[aria-current="page"] { color: var(--ink); }
 .message-content { min-width: 0; flex: 1; }
 .sender-name { display: block; margin: 0 0 2px 2px; color: #777; font-size: 11px; }
 .message-row { display: flex; align-items: flex-end; gap: 6px; margin-top: 3px; }
-.bubble { max-width: 245px; margin: 0; padding: 10px 13px; border: 1px solid #a7e8eb; border-radius: 5px 19px 19px 19px; background: #b8f0f2; color: #171717; font-family: var(--serif); font-size: 14px; line-height: 1.5; }
+.bubble { max-width: 245px; margin: 0; padding: 10px 13px; border: 1px solid #a7e8eb; border-radius: 5px 19px 19px 19px; background: #b8f0f2; color: #171717; font-family: var(--sans); font-size: 14px; line-height: 1.5; }
 .message-row time { flex: 0 0 auto; padding-bottom: 2px; color: #999; font-size: 9px; }
 .chat-compose { position: absolute; right: 0; bottom: 0; left: 0; height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; border-top: 1px solid #eee; background: rgba(255,255,255,.97); color: #aaa; font-size: 11px; }
 .chat-compose span:last-child { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #f0f0f0; color: #777; font-size: 18px; }
