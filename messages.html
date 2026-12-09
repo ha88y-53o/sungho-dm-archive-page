@@ -30,6 +30,9 @@
     .message-chat-date { margin-left: auto; color: #888; font-size: 11px; }
     .message-chat-body { position: relative; inset: auto; flex: 1; min-height: 0; overflow-y: auto; padding: 14px; }
     .message-empty { margin: 22px 4px; color: #888; font-size: 13px; text-align: center; }
+    .message-batch { display: flex; align-items: flex-start; gap: 9px; margin-top: 8px; }
+    .message-batch .message-avatar { flex: 0 0 30px; }
+    .message-batch-content { min-width: 0; flex: 1; }
     @media (max-width: 600px) { .calendar-view { padding: 14px 13px 18px; } .calendar-weekdays { min-height: 42px; } .calendar-day { margin: 1px; font-size: 14px; } }
   </style>
 </head>
@@ -74,14 +77,16 @@
 
   <script>
     // Add or edit messages here: each date maps to an array of chat bubbles.
+    // Consecutive messages with the same time share one profile/name header.
     const messagesByDate = {
       "2026-10-01": [
         { text: "원도어 기다리고 있었어\n하고 싶은 말, 듣고 싶은 말 많이 들려줘🖤", time: "14:00" },
-        { text: "원도어 안녀엉", time: ""},
-        { text: "지금 대친소 라이브 준비하고 있었어", time: "15:23"},
-        { text: "오늘 헤메스 완전 맘에 들어", time: "15:24"},
-        { text: "곧 대친소 간다", time: ""},
-        { text: "많이 봐줭", time: "15:25"} ],
+        { text: "원도어 안녀엉", time: "" },
+        { text: "지금 대친소 라이브 준비하고 있었어", time: "15:23" },
+        { text: "오늘 헤메스 완전 맘에 들어", time: "15:24" },
+        { text: "곧 대친소 간다", time: "" },
+        { text: "많이 봐줭", time: "15:25" }
+      ],
       "2026-10-05": [
         { text: "나는 무대 준비하고 있어", time: "" },
         { text: "밥도 잘 챙겨 먹구 있었엉", time: "" },
@@ -159,35 +164,51 @@
         empty.textContent = "이 날짜에는 메시지가 없어요.";
         group.appendChild(empty);
       } else {
-        const entry = document.createElement("div");
-        entry.className = "chat-message";
-        const avatar = document.createElement("img");
-        avatar.className = "message-avatar";
-        avatar.src = "IMG_8203.jpeg";
-        avatar.alt = "";
-        entry.appendChild(avatar);
-        const content = document.createElement("div");
-        content.className = "message-content";
-        const sender = document.createElement("span");
-        sender.className = "sender-name";
-        sender.textContent = "박성호";
-        content.appendChild(sender);
-        messages.forEach(({ text, time }) => {
-          const row = document.createElement("div");
-          row.className = "message-row";
-          const bubble = document.createElement("p");
-          bubble.className = "bubble";
-          bubble.textContent = text;
-          row.appendChild(bubble);
-          if (time) {
-            const stamp = document.createElement("time");
-            stamp.textContent = time;
-            row.appendChild(stamp);
+        // Start a new visual batch when the timestamp changes. The avatar and
+        // sender label are shown once at the beginning of each batch.
+        const batches = [];
+        messages.forEach((message) => {
+          const batchKey = message.time || "";
+          let batch = batches[batches.length - 1];
+          if (!batch || batch.key !== batchKey) {
+            batch = { key: batchKey, messages: [] };
+            batches.push(batch);
           }
-          content.appendChild(row);
+          batch.messages.push(message);
         });
-        entry.appendChild(content);
-        group.appendChild(entry);
+
+        batches.forEach((batch) => {
+          const entry = document.createElement("div");
+          entry.className = "message-batch";
+          const avatar = document.createElement("img");
+          avatar.className = "message-avatar";
+          avatar.src = "IMG_8203.jpeg";
+          avatar.alt = "";
+          entry.appendChild(avatar);
+          const content = document.createElement("div");
+          content.className = "message-batch-content";
+          const sender = document.createElement("span");
+          sender.className = "sender-name";
+          sender.textContent = "박성호";
+          content.appendChild(sender);
+
+          batch.messages.forEach(({ text, time }) => {
+            const row = document.createElement("div");
+            row.className = "message-row";
+            const bubble = document.createElement("p");
+            bubble.className = "bubble";
+            bubble.textContent = text;
+            row.appendChild(bubble);
+            if (time) {
+              const stamp = document.createElement("time");
+              stamp.textContent = time;
+              row.appendChild(stamp);
+            }
+            content.appendChild(row);
+          });
+          entry.appendChild(content);
+          group.appendChild(entry);
+        });
       }
       chatMessages.appendChild(group);
       document.getElementById("chatDate").textContent = dateFormat.format(date);
