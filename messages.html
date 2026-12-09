@@ -77,7 +77,7 @@
 
   <script>
     // Add or edit messages here: each date maps to an array of chat bubbles.
-    // Consecutive messages with the same time share one profile/name header.
+    // Empty-time messages directly before a timestamped message belong to that timestamp's group.
     const messagesByDate = {
       "2026-10-01": [
         { text: "원도어 기다리고 있었어\n하고 싶은 말, 듣고 싶은 말 많이 들려줘🖤", time: "14:00" },
@@ -164,18 +164,20 @@
         empty.textContent = "이 날짜에는 메시지가 없어요.";
         group.appendChild(empty);
       } else {
-        // Start a new visual batch when the timestamp changes. The avatar and
-        // sender label are shown once at the beginning of each batch.
+        // Each timestamped message starts its own group. Any immediately
+        // preceding messages with empty times join that timestamp's group.
         const batches = [];
+        let pendingWithoutTime = [];
         messages.forEach((message) => {
-          const batchKey = message.time || "";
-          let batch = batches[batches.length - 1];
-          if (!batch || batch.key !== batchKey) {
-            batch = { key: batchKey, messages: [] };
-            batches.push(batch);
+          if (!message.time) {
+            pendingWithoutTime.push(message);
+            return;
           }
-          batch.messages.push(message);
+          batches.push({ messages: [...pendingWithoutTime, message] });
+          pendingWithoutTime = [];
         });
+        // Keep any trailing untimed messages together as their own final group.
+        if (pendingWithoutTime.length) batches.push({ messages: pendingWithoutTime });
 
         batches.forEach((batch) => {
           const entry = document.createElement("div");
