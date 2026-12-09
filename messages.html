@@ -21,13 +21,6 @@
     <div class="phone message-phone">
       <div class="phone-screen">
         <div class="phone-status" aria-hidden="true"><span>9:41</span><span>●●● &nbsp; ▰</span></div>
-        <div class="chat-topbar">
-          <span class="chat-back" aria-hidden="true">‹</span>
-          <img class="chat-avatar" src="IMG_8203.jpeg" alt="박성호">
-          <span class="chat-name">박성호</span>
-          <span class="chat-menu" aria-hidden="true">···</span>
-        </div>
-
         <div class="message-screen">
           <section class="calendar-panel" aria-label="메시지 날짜 선택">
             <div class="calendar-header">
@@ -40,14 +33,11 @@
             </div>
             <div class="calendar-grid" id="calendarGrid"></div>
           </section>
-
-          <section class="selected-messages" aria-live="polite">
+          <section class="selected-messages" aria-live="polite" aria-label="선택한 날짜의 메시지">
             <div class="selected-date" id="selectedDate"></div>
             <div class="message-list" id="messageList"></div>
           </section>
         </div>
-
-        <div class="chat-compose" aria-hidden="true"><span>메시지 보내기</span><span>＋</span></div>
       </div>
     </div>
   </main>
@@ -56,9 +46,7 @@
 
   <script>
     const messagesByDate = {
-      "2026-10-01": [
-        { text: "나 와써", time: "06:54" }
-      ],
+      "2026-10-01": [{ text: "나 와써", time: "06:54" }],
       "2026-10-05": [
         { text: "나는 무대 준비하고 있어", time: "" },
         { text: "밥도 잘 챙겨 먹구 있었엉", time: "" },
@@ -74,17 +62,13 @@
     const calendarGrid = document.getElementById("calendarGrid");
     const calendarTitle = document.getElementById("calendarTitle");
     const selectedDate = document.getElementById("selectedDate");
-    const messageList = document.getElementId("messageList");
-
+    const messageList = document.getElementById("messageList");
     let visibleYear = 2026;
-    let visibleMonth = 10;
-    let selectedKey = "2026-11-21";
+    let visibleMonth = 9;
+    let selectedKey = "2026-10-01";
 
-    const formatter = new Intl.DateTimeFormat("ko-KR", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      weekday: "long"
+    const dateFormatter = new Intl.DateTimeFormat("ko-KR", {
+      year: "numeric", month: "long", day: "numeric", weekday: "long"
     });
 
     function keyForDate(year, month, day) {
@@ -94,43 +78,44 @@
     function renderCalendar() {
       calendarGrid.replaceChildren();
       calendarTitle.textContent = new Intl.DateTimeFormat("ko-KR", {
-        year: "numeric",
-        month: "long"
+        year: "numeric", month: "long"
       }).format(new Date(visibleYear, visibleMonth, 1));
 
       const firstDay = new Date(visibleYear, visibleMonth, 1).getDay();
       const daysInMonth = new Date(visibleYear, visibleMonth + 1, 0).getDate();
+      const cellCount = 42;
 
-      for (let i = 0; i < firstDay; i += 1) {
-        const spacer = document.createElement("span");
-        spacer.className = "calendar-day calendar-spacer";
-        calendarGrid.appendChild(spacer);
-      }
+      for (let cell = 0; cell < cellCount; cell += 1) {
+        const day = cell - firstDay + 1;
+        if (day < 1 || day > daysInMonth) {
+          const spacer = document.createElement("span");
+          spacer.className = "calendar-day calendar-spacer";
+          spacer.setAttribute("aria-hidden", "true");
+          calendarGrid.appendChild(spacer);
+          continue;
+        }
 
-      for (let day = 1; day <= daysInMonth; day += 1) {
         const key = keyForDate(visibleYear, visibleMonth, day);
         const button = document.createElement("button");
         button.type = "button";
         button.className = "calendar-day";
         button.textContent = day;
-        button.setAttribute("aria-label", formatter.format(new Date(visibleYear, visibleMonth, day)));
-
+        button.setAttribute("aria-label", dateFormatter.format(new Date(visibleYear, visibleMonth, day)));
+        button.setAttribute("aria-pressed", String(key === selectedKey));
         if (messagesByDate[key]) button.classList.add("has-message");
         if (key === selectedKey) button.classList.add("is-selected");
-
         button.addEventListener("click", () => {
           selectedKey = key;
           renderCalendar();
           renderMessages();
         });
-
         calendarGrid.appendChild(button);
       }
     }
 
     function renderMessages() {
       const [year, month, day] = selectedKey.split("-").map(Number);
-      selectedDate.textContent = formatter.format(new Date(year, month - 1, day));
+      selectedDate.textContent = dateFormatter.format(new Date(year, month - 1, day));
       messageList.replaceChildren();
 
       const messages = messagesByDate[selectedKey];
@@ -142,53 +127,36 @@
         return;
       }
 
-      messages.forEach((message, index) => {
+      messages.forEach((message) => {
         const row = document.createElement("div");
-        row.className = "saved-message";
-
-        if (index === 0) {
-          const sender = document.createElement("div");
-          sender.className = "saved-sender";
-          sender.innerHTML = '<img src="IMG_8203.jpeg" alt=""><span>박성호</span>'; 
-          row.appendChild(sender);
-        }
-
-        const bubbleRow = document.createElement("div");
-        bubbleRow.className = "saved-bubble-row";
+        row.className = "saved-bubble-row";
         const bubble = document.createElement("p");
         bubble.className = "saved-bubble";
         bubble.textContent = message.text;
-        bubbleRow.appendChild(bubble);
-
+        row.appendChild(bubble);
         if (message.time) {
           const time = document.createElement("time");
           time.textContent = message.time;
-          bubbleRow.appendChild(time);
+          row.appendChild(time);
         }
-
-        row.appendChild(bubbleRow);
         messageList.appendChild(row);
       });
     }
 
-    document.getElementById("previousMonth").addEventListener("click", () => {
-      visibleMonth -= 1;
+    function changeMonth(offset) {
+      visibleMonth += offset;
       if (visibleMonth < 0) {
         visibleMonth = 11;
         visibleYear -= 1;
-      }
-      renderCalendar();
-    });
-
-    document.getElementById("nextMonth").addEventListener("click", () => {
-      visibleMonth += 1;
-      if (visibleMonth > 11) {
+      } else if (visibleMonth > 11) {
         visibleMonth = 0;
         visibleYear += 1;
       }
       renderCalendar();
-    });
+    }
 
+    document.getElementById("previousMonth").addEventListener("click", () => changeMonth(-1));
+    document.getElementById("nextMonth").addEventListener("click", () => changeMonth(1));
     renderCalendar();
     renderMessages();
   </script>
