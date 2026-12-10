@@ -33,6 +33,14 @@
     .message-batch { display: flex; align-items: flex-start; gap: 9px; margin-top: 8px; }
     .message-batch .message-avatar { flex: 0 0 30px; }
     .message-batch-content { min-width: 0; flex: 1; }
+    .message-photo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; width: min(100%, 240px); margin-top: 4px; overflow: hidden; border-radius: 5px 16px 16px 16px; }
+    .message-photo-button { display: block; min-width: 0; aspect-ratio: 1; padding: 0; overflow: hidden; border: 0; background: #f2f0ed; cursor: zoom-in; }
+    .message-photo-button img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .photo-lightbox { width: min(94vw, 900px); max-width: none; max-height: 94vh; padding: 48px 16px 16px; border: 0; border-radius: 12px; background: #181818; color: #fff; }
+    .photo-lightbox::backdrop { background: rgb(0 0 0 / 82%); }
+    .photo-lightbox img { display: block; max-width: 100%; max-height: calc(94vh - 100px); margin: 0 auto; object-fit: contain; }
+    .photo-lightbox-actions { position: absolute; top: 10px; right: 12px; left: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .photo-lightbox-actions button, .photo-lightbox-actions a { padding: 8px 12px; border: 0; border-radius: 6px; background: #333; color: #fff; font: 13px var(--sans); cursor: pointer; }
     @media (max-width: 600px) { .calendar-view { padding: 14px 13px 18px; } .calendar-weekdays { min-height: 42px; } .calendar-day { margin: 1px; font-size: 14px; } }
   </style>
 </head>
@@ -67,6 +75,13 @@
               <span class="message-chat-date" id="chatDate"></span>
             </div>
             <div class="chat-messages message-chat-body" id="chatMessages"></div>
+            <dialog class="photo-lightbox" id="photoLightbox" aria-label="사진 크게 보기">
+              <div class="photo-lightbox-actions">
+                <a id="photoDownload" href="#" download>사진 저장</a>
+                <button id="closePhotoLightbox" type="button">닫기</button>
+              </div>
+              <img id="lightboxImage" alt="확대된 사진">
+            </dialog>
             <div class="chat-compose" aria-hidden="true"><span>메시지 보내기</span><span>＋</span></div>
           </section>
         </section>
@@ -76,8 +91,8 @@
   <footer class="site-footer"><span>@ha88y_53o</span><a href="index.html">홈으로 ↗</a></footer>
 
   <script>
-    // Add or edit messages here: each date maps to an array of chat bubbles.
-    // Empty-time messages directly before a timestamped message belong to that timestamp's group.
+    // Add or edit messages here: each date maps to an array of chat bubbles/photos.
+    // Untimed messages directly before a timestamped item belong to that item's group.
     const messagesByDate = {
       "2026-10-01": [
         { text: "원도어 기다리고 있었어\n하고 싶은 말, 듣고 싶은 말 많이 들려줘🖤", time: "14:00" },
@@ -86,24 +101,25 @@
         { text: "오늘 헤메스 완전 맘에 들어", time: "15:24" },
         { text: "곧 대친소 간다", time: "" },
         { text: "많이 봐줭", time: "15:25" },
-        { text: "원도어 대친소 봤어?", time: "16:09"},
-        { text: "내 추구미는 이제부터 표범이야", time: "16:10"},
-        { text: "오늘 엠카 무대 잘 나올 것 같아", time: ""},
-        { text: "기대 많이 해줘🖤", time: "16:12"},
-        { text: "와 이것도 글이 진짜 빠르게 올라가네", time: ""},
-        { text: "내가 좀 더 잘 적응해볼게", time: "16:21"},
-        { text: "나 바보 아니야", time: "16:22"},
-        { text: "근데 바보여도 원도어한테 진심인 게 더 좋잖아", time: "16:23"},
-        { text: "무대 봤어?", time: "20:17"},
-        { text: "원도어 한테 잘 보이려고 노력했는데", time: "20:18"},
-        { text: "나는 집 도착했어", time: "20:19"},
-        { text: "내일도 엄청 빨리 나가야 돼..", time: "20:20"},
-        { text: "나는 많이 못 자도 너는 오래 자야 돼", time: "20:21"},
-        { text: "밥 먹었어?", time: "20:22"},
-        { text: "요즘 나는 부리또 볼 엄청 먹어", time: ""},
-        { text: "나중에 한번 먹어 봐", time: "20:23"},
-        { text: "취향에 맞았으면 좋겠다", time: "20:24"},
-        { text: "사진 셀렉한 게 있었는데 올릴지 말지 고민하고 있어", time: "20:29"}
+        { text: "원도어 대친소 봤어?", time: "16:09" },
+        { text: "내 추구미는 이제부터 표범이야", time: "16:10" },
+        { text: "오늘 엠카 무대 잘 나올 것 같아", time: "" },
+        { text: "기대 많이 해줘🖤", time: "16:12" },
+        { text: "와 이것도 글이 진짜 빠르게 올라가네", time: "" },
+        { text: "내가 좀 더 잘 적응해볼게", time: "16:21" },
+        { text: "나 바보 아니야", time: "16:22" },
+        { text: "근데 바보여도 원도어한테 진심인 게 더 좋잖아", time: "16:23" },
+        { text: "무대 봤어?", time: "20:17" },
+        { text: "원도어 한테 잘 보이려고 노력했는데", time: "20:18" },
+        { text: "나는 집 도착했어", time: "20:19" },
+        { text: "내일도 엄청 빨리 나가야 돼..", time: "20:20" },
+        { text: "나는 많이 못 자도 너는 오래 자야 돼", time: "20:21" },
+        { text: "밥 먹었어?", time: "20:22" },
+        { text: "요즘 나는 부리또 볼 엄청 먹어", time: "" },
+        { text: "나중에 한번 먹어 봐", time: "20:23" },
+        { text: "취향에 맞았으면 좋겠다", time: "20:24" },
+        { text: "사진 셀렉한 게 있었는데 올릴지 말지 고민하고 있어", time: "20:29" },
+        { type: "photos", photos: ["261001-1.JPG", "261001-2.JPG", "261001-3.JPG"], time: "20:31" }
       ],
       "2026-10-05": [
         { text: "나는 무대 준비하고 있어", time: "" },
@@ -129,6 +145,9 @@
     const calendar = document.getElementById("calendarView");
     const chatView = document.getElementById("dateChatView");
     const chatMessages = document.getElementById("chatMessages");
+    const photoLightbox = document.getElementById("photoLightbox");
+    const lightboxImage = document.getElementById("lightboxImage");
+    const photoDownload = document.getElementById("photoDownload");
     const dateFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
     const monthFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long" });
     let year = 2026;
@@ -162,6 +181,58 @@
       }
     }
 
+    function showPhoto(src) {
+      lightboxImage.src = src;
+      photoDownload.href = src;
+      photoDownload.download = src.split("/").pop();
+      photoLightbox.showModal();
+    }
+
+    function renderMessageItem(item, content) {
+      if (item.type === "photos") {
+        const row = document.createElement("div");
+        row.className = "message-row";
+        const photoGrid = document.createElement("div");
+        photoGrid.className = "message-photo-grid";
+        item.photos.forEach((src, index) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "message-photo-button";
+          button.setAttribute("aria-label", `사진 ${index + 1} 크게 보기`);
+          const image = document.createElement("img");
+          image.src = src;
+          image.alt = `박성호가 보낸 사진 ${index + 1}`;
+          button.appendChild(image);
+          button.addEventListener("click", () => showPhoto(src));
+          photoGrid.appendChild(button);
+        });
+        row.appendChild(photoGrid);
+        content.appendChild(row);
+        if (item.time) {
+          const timeRow = document.createElement("div");
+          timeRow.className = "message-row";
+          const stamp = document.createElement("time");
+          stamp.textContent = item.time;
+          timeRow.appendChild(stamp);
+          content.appendChild(timeRow);
+        }
+        return;
+      }
+
+      const row = document.createElement("div");
+      row.className = "message-row";
+      const bubble = document.createElement("p");
+      bubble.className = "bubble";
+      bubble.textContent = item.text;
+      row.appendChild(bubble);
+      if (item.time) {
+        const stamp = document.createElement("time");
+        stamp.textContent = item.time;
+        row.appendChild(stamp);
+      }
+      content.appendChild(row);
+    }
+
     function openDate(key) {
       const [y, m, d] = key.split("-").map(Number);
       const date = new Date(y, m - 1, d);
@@ -182,8 +253,8 @@
         empty.textContent = "이 날짜에는 메시지가 없어요.";
         group.appendChild(empty);
       } else {
-        // Each timestamped message starts its own group. Any immediately
-        // preceding messages with empty times join that timestamp's group.
+        // Each timestamped item starts a group; immediately preceding untimed
+        // items join it. A photo set is one item and therefore one message group.
         const batches = [];
         let pendingWithoutTime = [];
         messages.forEach((message) => {
@@ -194,7 +265,6 @@
           batches.push({ messages: [...pendingWithoutTime, message] });
           pendingWithoutTime = [];
         });
-        // Keep any trailing untimed messages together as their own final group.
         if (pendingWithoutTime.length) batches.push({ messages: pendingWithoutTime });
 
         batches.forEach((batch) => {
@@ -211,21 +281,7 @@
           sender.className = "sender-name";
           sender.textContent = "박성호";
           content.appendChild(sender);
-
-          batch.messages.forEach(({ text, time }) => {
-            const row = document.createElement("div");
-            row.className = "message-row";
-            const bubble = document.createElement("p");
-            bubble.className = "bubble";
-            bubble.textContent = text;
-            row.appendChild(bubble);
-            if (time) {
-              const stamp = document.createElement("time");
-              stamp.textContent = time;
-              row.appendChild(stamp);
-            }
-            content.appendChild(row);
-          });
+          batch.messages.forEach((item) => renderMessageItem(item, content));
           entry.appendChild(content);
           group.appendChild(entry);
         });
@@ -250,6 +306,11 @@
       chatView.classList.remove("is-visible");
       calendar.classList.remove("is-hidden");
     });
+    document.getElementById("closePhotoLightbox").addEventListener("click", () => photoLightbox.close());
+    photoLightbox.addEventListener("click", (event) => {
+      if (event.target === photoLightbox) photoLightbox.close();
+    });
+    photoLightbox.addEventListener("close", () => { lightboxImage.removeAttribute("src"); });
     renderCalendar();
   </script>
 </body>
