@@ -7,7 +7,7 @@
   <title>메시지 — 성호 아카이브</title>
   <link rel="stylesheet" href="styles.css">
   <style>
-    .message-phone { width: min(100%, 390px); }
+    .message-phone { width: min(100%, 370px); }
     .message-screen { position: absolute; inset: 42px 0 0; }
     .calendar-view { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 18px; background: #fff; }
     .calendar-header { display: grid; grid-template-columns: 42px 1fr 42px; align-items: center; min-height: 58px; }
@@ -58,6 +58,7 @@
       .calendar-day { margin: 1px; font-size: 14px; }
       .photo-lightbox { padding-right: 48px; padding-left: 48px; }
       .message-chat-body { padding-bottom: 76px; }
+      .message-phone { width: min(100% - 36px, 340px); }
     }
   </style>
 </head>
@@ -102,7 +103,7 @@
               <button class="photo-lightbox-nav photo-lightbox-next" id="nextPhoto" type="button" aria-label="다음 사진">›</button>
               <span class="photo-lightbox-count" id="photoCount" aria-live="polite"></span>
             </dialog>
-            <div class="chat-compose" aria-hidden="true"><span>메시지 입력</span><span>＋</span></div>
+            <div class="chat-compose" aria-hidden="true"><span>메시지 입력</span></div>
           </section>
         </section>
       </div>
