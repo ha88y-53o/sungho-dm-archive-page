@@ -1,10 +1,16 @@
 @import url('https://raw.githubusercontent.com/ha88y-53o/sungho-dm-archive-page/feeec7d06fb5f5ab09071de698013deffc7773d8/styles.css');
 
-/* Match the Messages chat compose bar to the main-page phone: label only, no plus circle. */
-.date-chat-view .chat-compose span:last-child {
+/* Match the Messages chat compose bar to the main-page phone. */
+.date-chat-view .chat-compose span:last-child:not(:first-child) {
   display: none;
 }
 
 .date-chat-view .chat-compose span:first-child {
-  margin-right: auto;
+  display: inline;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
 }
