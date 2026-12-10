@@ -18,7 +18,7 @@
     .calendar-weekdays { align-items: center; min-height: 48px; border-bottom: 1px solid #f0efed; color: var(--muted); font-size: 12px; }
     .calendar-weekdays span:first-child { color: #c27a70; }
     .calendar-grid { flex: 1; grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 3px 1px; min-height: 0; padding-top: 6px; }
-    .calendar-day { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; margin: 2px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; font: 500 15px var(--sans); }
+    .calendar-day { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; margin: 2px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; font: inherit; }
     .calendar-day:hover:not(.calendar-spacer) { background: #f4f1ed; }
     .calendar-day.has-message::after { position: absolute; bottom: 13%; left: 50%; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); content: ""; transform: translateX(-50%); }
     .calendar-spacer { pointer-events: none; }
@@ -38,6 +38,12 @@
     .message-photo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; width: min(100%, 240px); margin-top: 4px; overflow: hidden; border-radius: 5px 16px 16px 16px; }
     .message-photo-button { display: block; min-width: 0; aspect-ratio: 1; padding: 0; overflow: hidden; border: 0; background: #f2f0ed; cursor: zoom-in; }
     .message-photo-button img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .message-audio { display: flex; align-items: center; gap: 9px; width: min(100%, 250px); min-height: 48px; padding: 7px 10px; border: 1px solid #a7e8eb; border-radius: 5px 18px 18px 18px; background: #b8f0f2; }
+    .message-audio-toggle { display: grid; flex: 0 0 32px; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: #20211f; cursor: pointer; font-size: 14px; }
+    .message-audio-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .message-audio-details { min-width: 0; flex: 1; }
+    .message-audio-progress { display: block; width: 100%; height: 3px; accent-color: var(--accent); }
+    .message-audio-times { display: flex; justify-content: space-between; margin-top: 4px; color: #555; font-size: 10px; font-variant-numeric: tabular-nums; }
     .photo-lightbox { width: min(94vw, 900px); max-width: none; max-height: 94vh; padding: 48px 56px 16px; border: 0; border-radius: 12px; background: #181818; color: #fff; }
     .photo-lightbox::backdrop { background: rgb(0 0 0 / 82%); }
     .photo-lightbox img { display: block; max-width: 100%; max-height: calc(94vh - 100px); margin: 0 auto; object-fit: contain; }
@@ -46,7 +52,7 @@
     .photo-lightbox-icon:hover { background: #555; }
     .photo-lightbox-icon:focus-visible, .photo-lightbox-nav:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
     .photo-lightbox-icon svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
-    .photo-lightbox-nav { position: absolute; top: 50%; display: grid; place-items: center; width: 40px; height: 52px; padding: 0; border: 0; border-radius: 8px; background: rgb(55 55 55 / 85%); color: #fff; font: 34px/1 Arial, sans-serif; cursor: pointer; transform: translateY(-50%); }
+    .photo-lightbox-nav { position: absolute; top: 50%; display: grid; place-items: center; width: 40px; height: 52px; padding: 0; border: 0; border-radius: 8px; background: rgb(55 55 55 / 85%); color: #fff; cursor: pointer; font: 30px/1 Arial, sans-serif; transform: translateY(-50%); }
     .photo-lightbox-nav:hover:not(:disabled) { background: #555; }
     .photo-lightbox-nav:disabled { opacity: .35; cursor: default; }
     .photo-lightbox-prev { left: 10px; }
@@ -95,7 +101,7 @@
             <div class="chat-messages message-chat-body" id="chatMessages"></div>
             <dialog class="photo-lightbox" id="photoLightbox" aria-label="사진 크게 보기">
               <div class="photo-lightbox-actions">
-                <a class="photo-lightbox-icon" id="photoDownload" href="#" download aria-label="사진 저장" title="사진 저장"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M5 16v4h14v-4"/></svg></a>
+                <a class="photo-lightbox-icon" id="photoDownload" href="#" download aria-label="사진 저장" title="사진 저장"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 15v4h14v-4"/></svg></a>
                 <button class="photo-lightbox-icon" id="closePhotoLightbox" type="button" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
               </div>
               <button class="photo-lightbox-nav photo-lightbox-prev" id="previousPhoto" type="button" aria-label="이전 사진">‹</button>
@@ -110,204 +116,94 @@
     </div>
   </main>
   <footer class="site-footer"><span>@ha88y_53o</span><a href="index.html">홈으로 ↗</a></footer>
-
   <script>
-    // Add or edit messages here: each date maps to an array of chat bubbles/photos.
     // Untimed messages directly before a timestamped item belong to that item's group.
     const messagesByDate = {
       "2026-10-01": [
         { text: "원도어 기다리고 있었어\n하고 싶은 말, 듣고 싶은 말 많이 들려줘🖤", time: "14:00" },
-        { text: "원도어 안녀엉", time: "" },
-        { text: "지금 대친소 라이브 준비하고 있었어", time: "15:23" },
-        { text: "오늘 헤메스 완전 맘에 들어", time: "15:24" },
-        { text: "곧 대친소 간다", time: "" },
-        { text: "많이 봐줭", time: "15:25" },
-        { text: "원도어 대친소 봤어?", time: "16:09" },
-        { text: "내 추구미는 이제부터 표범이야", time: "16:10" },
-        { text: "오늘 엠카 무대 잘 나올 것 같아", time: "" },
-        { text: "기대 많이 해줘🖤", time: "16:12" },
-        { text: "와 이것도 글이 진짜 빠르게 올라가네", time: "" },
-        { text: "내가 좀 더 잘 적응해볼게", time: "16:21" },
-        { text: "나 바보 아니야", time: "16:22" },
-        { text: "근데 바보여도 원도어한테 진심인 게 더 좋잖아", time: "16:23" },
-        { text: "무대 봤어?", time: "20:17" },
-        { text: "원도어 한테 잘 보이려고 노력했는데", time: "20:18" },
-        { text: "나는 집 도착했어", time: "20:19" },
-        { text: "내일도 엄청 빨리 나가야 돼..", time: "20:20" },
-        { text: "나는 많이 못 자도 너는 오래 자야 돼", time: "20:21" },
-        { text: "밥 먹었어?", time: "20:22" },
-        { text: "요즘 나는 부리또 볼 엄청 먹어", time: "" },
-        { text: "나중에 한번 먹어 봐", time: "20:23" },
-        { text: "취향에 맞았으면 좋겠다", time: "20:24" },
-        { text: "사진 셀렉한 게 있었는데 올릴지 말지 고민하고 있어", time: "20:29" },
+        { text: "원도어 안녀엉", time: "" }, { text: "지금 대친소 라이브 준비하고 있었어", time: "15:23" },
+        { text: "오늘 헤메스 완전 맘에 들어", time: "15:24" }, { text: "곧 대친소 간다", time: "" }, { text: "많이 봐줭", time: "15:25" },
+        { text: "원도어 대친소 봤어?", time: "16:09" }, { text: "내 추구미는 이제부터 표범이야", time: "16:10" },
+        { text: "오늘 엠카 무대 잘 나올 것 같아", time: "" }, { text: "기대 많이 해줘🖤", time: "16:12" },
+        { text: "와 이것도 글이 진짜 빠르게 올라가네", time: "" }, { text: "내가 좀 더 잘 적응해볼게", time: "16:21" },
+        { text: "나 바보 아니야", time: "16:22" }, { text: "근데 바보여도 원도어한테 진심인 게 더 좋잖아", time: "16:23" },
+        { text: "무대 봤어?", time: "20:17" }, { text: "원도어 한테 잘 보이려고 노력했는데", time: "20:18" },
+        { text: "나는 집 도착했어", time: "20:19" }, { text: "내일도 엄청 빨리 나가야 돼..", time: "20:20" },
+        { text: "나는 많이 못 자도 너는 오래 자야 돼", time: "20:21" }, { text: "밥 먹었어?", time: "20:22" },
+        { text: "요즘 나는 부리또 볼 엄청 먹어", time: "" }, { text: "나중에 한번 먹어 봐", time: "20:23" },
+        { text: "취향에 맞았으면 좋겠다", time: "20:24" }, { text: "사진 셀렉한 게 있었는데 올릴지 말지 고민하고 있어", time: "20:29" },
         { type: "photos", photos: ["261001-1.JPG", "261001-2.JPG", "261001-3.JPG"], time: "20:31" },
-        { text: "이거 찍을 때 진짜 너무 더웠어", time: "" },
-        { text: "녹아내렸어..", time: "20:32" },
-        { text: "자몽아이스크림 ㅋㅋㅋㅋㅋㅋㅋ", time: "20:33" },
-        { text: "지금 뭐하고 있어?", time: "20:34" },
-        { text: "나랑 얘기하고 있지", time: "" },
-        { text: "맞지", time: "" },
-        { text: "ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ", time: "20:36" },
-        { text: "씻어야 되는데..", time: "20:37" },
-        { text: "리우 먼저 씻으면 들어가려구", time: "" },
-        { text: "내가 더 오래 씻으니까", time: "20:37" },
-        { text: "근데 자컨에서 씻은 만큼 오래 씻진 않아", time: "" },
-        { text: "사실 그때 거기 숙소 화장실이 좀 불편했어", time: "20:38" },
-        { text: "물도 약하고 일반적인 화장실같은 구조랑 좀 달라서", time: "" },
-        { text: "더 오래 씻게 되더라고", time: "20:39" },
-        { text: "좀 씻을 때 강박이 있어서 더 불편했나봐", time: "20:40" },
-        { text: "이제 진짜 씻어야겠다", time: "" },
-        { text: "오늘은 빠르게 씻을게", time: "20:44" },
-        { text: "ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ", time: "20:45" },
-        { text: "아 깼다...", time: "23:39" },
-        { text: "아 씻었어 씻었어", time: "" },
-        { text: "걱정하지마", time: "" },
-        { text: "3시간 동안 씻으면 애들이 머리채 잡고 나오겠다", time: "" },
-        { text: "ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ", time: "23:40" },
-        { text: "좀 악몽..? 꾼 거 같아", time: "" },
-        { text: "악몽이라기엔 스펙타클하긴 했는데", time: "" },
-        { text: "너무 걱정하지 말구", time: "" },
-        { text: "다시 얼른 자볼게", time: "23:41" },
-        { text: "근데 왜 안 자고 있어", time: "" },
-        { text: "말 많이 안 듣네", time: "" },
-        { text: "이럼 나도 안 들어", time: "23:42" },
-        { text: "내가 말 듣기 원하면", time: "23:43" },
-        { text: "내 말도 잘 들어달라구", time: "" },
-        { text: "알았어 잘게", time: "23:44" },
-        { text: "언제는 가지 말라더니 이제는 또 재우냐", time: "" },
-        { text: "너무 투명하다 원도어", time: "" },
-        { text: "알았어 잘게", time: "23:45" },
-        { text: "잘자", time: "" },
-        { text: "사랑해", time: "23:46" }
+        { text: "이거 찍을 때 진짜 너무 더웠어", time: "" }, { text: "녹아내렸어..", time: "20:32" },
+        { text: "자몽아이스크림 ㅋㅋㅋㅋㅋㅋㅋ", time: "20:33" }, { text: "지금 뭐하고 있어?", time: "20:34" },
+        { text: "나랑 얘기하고 있지", time: "" }, { text: "맞지", time: "" }, { text: "ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ", time: "20:36" },
+        { text: "씻어야 되는데..", time: "20:37" }, { text: "리우 먼저 씻으면 들어가려구", time: "" },
+        { text: "내가 더 오래 씻으니까", time: "20:37" }, { text: "근데 자컨에서 씻은 만큼 오래 씻진 않아", time: "" },
+        { text: "사실 그때 거기 숙소 화장실이 좀 불편했어", time: "20:38" }, { text: "물도 약하고 일반적인 화장실같은 구조랑 좀 달라서", time: "" },
+        { text: "더 오래 씻게 되더라고", time: "20:39" }, { text: "좀 씻을 때 강박이 있어서 더 불편했나봐", time: "20:40" },
+        { text: "이제 진짜 씻어야겠다", time: "" }, { text: "오늘은 빠르게 씻을게", time: "20:44" },
+        { text: "ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ", time: "20:45" }, { text: "아 깼다...", time: "23:39" }, { text: "아 씻었어 씻었어", time: "" },
+        { text: "걱정하지마", time: "" }, { text: "3시간 동안 씻으면 애들이 머리채 잡고 나오겠다", time: "" },
+        { text: "ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ", time: "23:40" }, { text: "좀 악몽..? 꾼 거 같아", time: "" },
+        { text: "악몽이라기엔 스펙타클하긴 했는데", time: "" }, { text: "너무 걱정하지 말구", time: "" },
+        { text: "다시 얼른 자볼게", time: "23:41" }, { text: "근데 왜 안 자고 있어", time: "" }, { text: "말 많이 안 듣네", time: "" },
+        { text: "이럼 나도 안 들어", time: "23:42" }, { text: "내가 말 듣기 원하면", time: "23:43" }, { text: "내 말도 잘 들어달라구", time: "" },
+        { text: "알았어 잘게", time: "23:44" }, { text: "언제는 가지 말라더니 이제는 또 재우냐", time: "" },
+        { text: "너무 투명하다 원도어", time: "" }, { text: "알았어 잘게", time: "23:45" }, { text: "잘자", time: "" }, { text: "사랑해", time: "23:46" }
       ],
       "2026-10-02": [
-        { text: "일어난지 2시간 가까이 됐는데 정신이 안 깨네", time: "05:09" },
-        { text: "몸이 깨어나길 거부하는 건가", time: "" },
-        { text: "내가 깨운건가..?", time: "" },
-        { text: "깨웠으면 미안해", time: "05:10" },
-        { text: "아 아직도 안 잔 거구나", time: "" },
-        { text: "그런 거구나??", time: "05:11" },
-        { text: "나 사실 어제 물어보려고 했다가 깜빡하고 못 물어본 게 있어", time: "05:12"},
-        { text: "누군가한테는 내가 오빠일 수도 있고 친구이기도 하구 동생일 거 아니야", time: "05:13"},
-        { text: "그냥 너라고 할게?", time: "05:15" },
-        { text: "원도어 이렇게 이름 부르는 건 가끔 어색할 때가 있어", time: "05:16" },
-        { text: "아니면 태그받을 때 자연스러운 이름으로 바꿔도 돼", time: "05:17" },
-        { text: "아니다 그냥 편하게 해", time: "" },
-        { text: "내가 예의 좀 없을게", time: "" },
-        { text: "ㅋㅋㅋㅋㅋㅋㅋㅋㅋ", time: "05:18"},
-        { text: "그것도 그거 나름대로 귀찮겠다", time: "05:19" },
-        { text: "나는 더 못 자", time: "05:20" },
-        { text: "이미 출근한지 오래 됐어...", time: "05:21" },
-        { text: "뭐하구 있어?", time: "13:26" },
-        { text: "지금까지 너무 바빠서 이제 봤어ㅜ", time: "" },
-        { text: "이제 곧 또 바쁠 거 같은데", time: "" },
-        { text: "잠깐 시간 나서 보내", time: "" },
-        { text: "밥 먹었어?", time: "" },
-        { text: "맛있는 거 마니 먹었네 ㅋㅋㅋㅋㅋㅋ", time: "13:28" },
-        { text: "아직 안 먹었으면 꼭 챙겨 먹어", time: "" },
-        { text: "나 일하고 오께", time: "" },
-        { text: "나는 안 먹어써", time: "" },
-        { text: "걱정 마🖤", time: "13:29" },
-        { text: "퇴근했다아", time: "" },
-        { text: "오늘 하루 쉽지 않았다..ㅎ", time: "21:56" },
-        { text: "그래도 잘 보이고 싶어서 일한 거니까 기대해줘❤️", time: "21:58" },
-        { text: "밥은 챙겨 먹었어?", time: "21:59" },
-        { text: "잘 챙겨 먹었넹", time: "22:00" },
-        { text: "나는 샌드위치 먹었어", time: "" },
-        { text: "샌드위치도 밥이지", time: "22:01" },
-        { text: "나는 잘 먹고 다니니까 걱정하지 마", time: "22:02" },
-        { text: "감기 조심해야 돼", time: "" },
-        { text: "나도 요즘 조금씩 느껴져", time: "22:03" },
-        { text: "목이 조금 아픈데, 그렇다고 더 심해지진 않아", time: "22:04" },
-        { text: "다행인 건지는 모르겠지만 애니멀은 목을 많이 안 풀어도 라이브 하는데에 크게 어렵지 않아서 다행이야", time: "22:05" },
-        { text: "따뜻한 물 자주 마시구", time: "" },
-        { text: "밥도 잘 챙겨 먹엉", time: "22:06" },
-        { text: "맨날 나한테 아프지 말라고만 하지 말구", time: "" },
-        { text: "원도어 사랑해", time: "22:07" },
-        { text: "오늘은 바로 잠들 것 같애..ㅜ", time: "22:22" },
-        { text: "나 일찍 눈 감아볼게에", time: "" },
-        { text: "원도어 도 잘자❤️", time: "22:23"}
+        { text: "일어난지 2시간 가까이 됐는데 정신이 안 깨네", time: "05:09" }, { text: "몸이 깨어나길 거부하는 건가", time: "" },
+        { text: "내가 깨운건가..?", time: "" }, { text: "깨웠으면 미안해", time: "05:10" }, { text: "아 아직도 안 잔 거구나", time: "" },
+        { text: "그런 거구나??", time: "05:11" }, { text: "나 사실 어제 물어보려고 했다가 깜빡하고 못 물어본 게 있어", time: "05:12" },
+        { text: "누군가한테는 내가 오빠일 수도 있고 친구이기도 하구 동생일 거 아니야", time: "05:13" }, { text: "그냥 너라고 할게?", time: "05:15" },
+        { text: "원도어 이렇게 이름 부르는 건 가끔 어색할 때가 있어", time: "05:16" }, { text: "아니면 태그받을 때 자연스러운 이름으로 바꿔도 돼", time: "05:17" },
+        { text: "아니다 그냥 편하게 해", time: "" }, { text: "내가 예의 좀 없을게", time: "" }, { text: "ㅋㅋㅋㅋㅋㅋㅋㅋㅋ", time: "05:18" },
+        { text: "그것도 그거 나름대로 귀찮겠다", time: "05:19" }, { text: "나는 더 못 자", time: "05:20" }, { text: "이미 출근한지 오래 됐어...", time: "05:21" },
+        { text: "뭐하구 있어?", time: "13:26" }, { text: "지금까지 너무 바빠서 이제 봤어ㅜ", time: "" },
+        { text: "이제 곧 또 바쁠 거 같은데", time: "" }, { text: "잠깐 시간 나서 보내", time: "" }, { text: "밥 먹었어?", time: "" },
+        { text: "맛있는 거 마니 먹었네 ㅋㅋㅋㅋㅋㅋ", time: "13:28" }, { text: "아직 안 먹었으면 꼭 챙겨 먹어", time: "" },
+        { text: "나 일하고 오께", time: "" }, { text: "나는 안 먹어써", time: "" }, { text: "걱정 마🖤", time: "13:29" },
+        { text: "퇴근했다아", time: "" }, { text: "오늘 하루 쉽지 않았다..ㅎ", time: "21:56" },
+        { text: "그래도 잘 보이고 싶어서 일한 거니까 기대해줘❤️", time: "21:58" }, { text: "밥은 챙겨 먹었어?", time: "21:59" },
+        { text: "잘 챙겨 먹었넹", time: "22:00" }, { text: "나는 샌드위치 먹었어", time: "" }, { text: "샌드위치도 밥이지", time: "22:01" },
+        { text: "나는 잘 먹고 다니니까 걱정하지 마", time: "22:02" }, { text: "감기 조심해야 돼", time: "" }, { text: "나도 요즘 조금씩 느껴져", time: "22:03" },
+        { text: "목이 조금 아픈데, 그렇다고 더 심해지진 않아", time: "22:04" }, { text: "다행인 건지는 모르겠지만 애니멀은 목을 많이 안 풀어도 라이브 하는데에 크게 어렵지 않아서 다행이야", time: "22:05" },
+        { text: "따뜻한 물 자주 마시구", time: "" }, { text: "밥도 잘 챙겨 먹엉", time: "22:06" }, { text: "맨날 나한테 아프지 말라고만 하지 말구", time: "" },
+        { text: "원도어 사랑해", time: "22:07" }, { text: "오늘은 바로 잠들 것 같애..ㅜ", time: "22:22" }, { text: "나 일찍 눈 감아볼게에", time: "" }, { text: "원도어 도 잘자❤️", time: "22:23" }
       ],
       "2026-10-03": [
-        { text: "일어났어?", time: "" },
-        { text: "오늘 날씨 진짜 좋더라", time: "11:36" },
-        { text: "나는 스케쥴 나왔엉", time: "11:37" },
-        { text: "아침 일찍 나와서 아까까지만 해도 정신 못 차리고 있었는데 이제 좀 눈이 떠진다..ㅎ", time: "11:38" },
-        { text: "아침 먹었어?", time: "" },
-        { text: "나는 헤메 받으면서 먹어써", time: "11:39" },
-        { text: "그냥 케이터링?", time: "" },
-        { text: "많이 먹어써 ㅋㅋㅋㅋㅋ", time: "11:40" },
-        { text: "요즘 진짜 춥더라", time: "" },
-        { text: "그래서 아침에 더 일어나기 시러..", time: "" },
-        { text: "잠을 많이 못 자서 그런가", time: "11:41" },
-        { text: "토요일에 점심까지 알람 안 맞춰놓고 자다가 알아서 눈 뜨는 게 진짜 행복인데", time: "" },
-        { text: "ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ", time: "11:42" },
-        { text: "오랜만에 느껴보고 싶다..", time: "11:43" },
-        { text: "나는 곧 또 스케쥴 하러 들어가야 될 거 같아", time: "" },
-        { text: "이따 또 올게", time: "11:44" },
-        { text: "사랑해", time: "11:45" },
-        { text: "나 팬싸하러 왔어", time: "19:35" },
-        { text: "오면서 계속 자서 지금 봤다..ㅜ", time: "" },
-        { text: "얼굴이 땐땐해", time: "19:36" },
-        { text: "뭔지 알지 부은 거랑은 느낌이 좀 달라", time: "" },
-        { text: "뭔가 진짜 땐땐한 느낌..?", time: "19:37" },
-        { text: "일단 빨리 정신 차려야지..ㅎ", time: "" },
-        { text: "밥은 잘 챙겨 먹었어?", time: "19:38" },
-        { text: "난 아까 스케쥴 하면서 많이 주워 먹어서 일부러 저녁 안 먹고 더 잤어", time: "" },
-        { text: "ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ", time: "" },
-        { text: "안 먹었다고 걱정 안 해도 도ㅑ", time: "19:39" },
-        { text: "아까 도넛도 먹구 과자고 먹구 뭐 많이 주워먹어써", time: "19:40" },
-        { type: "photos", photos: ["261003-1.JPG"], time: "" },
-        { text: "머리가 왜 핑크처럼 보일까", time: "" },
-        { text: "분명 오렌지였는데...ㅋㅋㅋㅋㅋㅋ", time: "19:41" },
-        { text: "내일은 뭐해?", time: "" },
-        { text: "내일 출근해?", time: "19:44" },
-        { text: "그래도 내일 나 계속 봐야 돼", time: "19:45" },
-        { text: "내일 인가도 기대된다", time: "" },
-        { text: "솔직히 나는 조금 무섭긴 해", time: "19:46" },
-        { text: "인가 사녹이 애니멀 첫 사녹이었는데", time: "" },
-        { text: "너무 어리바리했거든..ㅎ", time: "19:47" },
-        { text: "그렇게 만족스러운 기분이 아니었어", time: "" },
-        { text: "그래도 그 경험으로 엠카 잘 준비했으니까", time: "" },
-        { text: "좋은거지 뭐", time: "19:47" },
-        { text: "일단 보자구", time: "" },
-        { text: "프사를 바꿀 수 있나?", time: "19:49" },
-        { text: "아 운학이 바꾸는 거 보니까 아예 다 바꿔야 되나 봐", time: "19:50" },
-        { text: "머해", time: "23:12" },
-        { text: "태산이랑 DM?", time: "23:13" },
-        { text: "거기로 갈래?", time: "23:14" },
-        { text: "일단 여기 있어", time: "" },
-        { text: "어디 가지 말고", time: "" },
-        { text: "오늘 좀 쉬었어?", time: "23:15" },
-        { text: "오늘 쉬는 날인데 일했어?", time: "23:16" },
-        { text: "고생해써..🥲", time: "23:17" },
-        { text: "지금은 집이야?", time: "" },
-        { text: "일단 좀 쉬자", time: "" },
-        { text: "나랑 같이 쉬자", time: "23:18" },
-        { text: "나도 이제는 쉬는 게 맞는 거 같아", time: "" },
-        { text: "우리 좀 쉬자", time: "" },
-        { text: "ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ", time: "23:19" },
-        { text: "간다고 안 했는데", time: "" },
-        { text: "나 지금 쉬러 왔는데 왜 보내", time: "23:20" }
-        ],
-      "2026-10-05": [
-        { text: "나는 무대 준비하고 있어", time: "" },
-        { text: "밥도 잘 챙겨 먹구 있었엉", time: "" },
-        { text: "뉴욕 거리 보면서 힐링 좀 했어", time: "" },
-        { text: "몸이 무거울 땐 마음이라도 가벼워야지", time: "07:00" }
+        { text: "일어났어?", time: "" }, { text: "오늘 날씨 진짜 좋더라", time: "11:36" }, { text: "나는 스케쥴 나왔엉", time: "11:37" },
+        { text: "아침 일찍 나와서 아까까지만 해도 정신 못 차리고 있었는데 이제 좀 눈이 떠진다..ㅎ", time: "11:38" }, { text: "아침 먹었어?", time: "" },
+        { text: "나는 헤메 받으면서 먹어써", time: "11:39" }, { text: "그냥 케이터링?", time: "" }, { text: "많이 먹어써 ㅋㅋㅋㅋㅋ", time: "11:40" },
+        { text: "요즘 진짜 춥더라", time: "" }, { text: "그래서 아침에 더 일어나기 시러..", time: "" }, { text: "잠을 많이 못 자서 그런가", time: "11:41" },
+        { text: "토요일에 점심까지 알람 안 맞춰놓고 자다가 알아서 눈 뜨는 게 진짜 행복인데", time: "" }, { text: "ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ", time: "11:42" },
+        { text: "오랜만에 느껴보고 싶다..", time: "11:43" }, { text: "나는 곧 또 스케쥴 하러 들어가야 될 거 같아", time: "" }, { text: "이따 또 올게", time: "11:44" },
+        { text: "사랑해", time: "11:45" }, { text: "나 팬싸하러 왔어", time: "19:35" }, { text: "오면서 계속 자서 지금 봤다..ㅜ", time: "" },
+        { text: "얼굴이 땐땐해", time: "19:36" }, { text: "뭔지 알지 부은 거랑은 느낌이 좀 달라", time: "" }, { text: "뭔가 진짜 땐땐한 느낌..?", time: "19:37" },
+        { text: "일단 빨리 정신 차려야지..ㅎ", time: "" }, { text: "밥은 잘 챙겨 먹었어?", time: "19:38" },
+        { text: "난 아까 스케쥴 하면서 많이 주워 먹어서 일부러 저녁 안 먹고 더 잤어", time: "" }, { text: "ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ", time: "" },
+        { text: "안 먹었다고 걱정 안 해도 도ㅑ", time: "19:39" }, { text: "아까 도넛도 먹구 과자고 먹구 뭐 많이 주워먹어써", time: "19:40" },
+        { type: "photos", photos: ["261003-1.JPG"], time: "" }, { text: "머리가 왜 핑크처럼 보일까", time: "" }, { text: "분명 오렌지였는데...ㅋㅋㅋㅋㅋㅋ", time: "19:41" },
+        { text: "내일은 뭐해?", time: "" }, { text: "내일 출근해?", time: "19:44" }, { text: "그래도 내일 나 계속 봐야 돼", time: "19:45" },
+        { text: "내일 인가도 기대된다", time: "" }, { text: "솔직히 나는 조금 무섭긴 해", time: "19:46" }, { text: "인가 사녹이 애니멀 첫 사녹이었는데", time: "" },
+        { text: "너무 어리바리했거든..ㅎ", time: "19:47" }, { text: "그렇게 만족스러운 기분이 아니었어", time: "" }, { text: "그래도 그 경험으로 엠카 잘 준비했으니까", time: "" },
+        { text: "좋은거지 뭐", time: "19:47" }, { text: "일단 보자구", time: "" }, { text: "프사를 바꿀 수 있나?", time: "19:49" },
+        { text: "아 운학이 바꾸는 거 보니까 아예 다 바꿔야 되나 봐", time: "19:50" }, { text: "머해", time: "23:12" }, { text: "태산이랑 DM?", time: "23:13" },
+        { text: "거기로 갈래?", time: "23:14" }, { text: "일단 여기 있어", time: "" }, { text: "어디 가지 말고", time: "" }, { text: "오늘 좀 쉬었어?", time: "23:15" },
+        { text: "오늘 쉬는 날인데 일했어?", time: "23:16" }, { text: "고생해써..🥲", time: "23:17" }, { text: "지금은 집이야?", time: "" },
+        { text: "일단 좀 쉬자", time: "" }, { text: "나랑 같이 쉬자", time: "23:18" }, { text: "나도 이제는 쉬는 게 맞는 거 같아", time: "" },
+        { text: "우리 좀 쉬자", time: "" }, { text: "ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ", time: "23:19" }, { text: "간다고 안 했는데", time: "" },
+        { text: "나 지금 쉬러 왔는데 왜 보내", time: "23:20" }, { type: "audio", src: "261003-voice.mp3", time: "23:21" }
       ],
-      "2026-11-21": [
-        { text: "메시지를 입력해 주세요", time: "" },
-        { text: "메시지를 입력해 주세요", time: "20:18" }
-      ]
+      "2026-10-05": [
+        { text: "나는 무대 준비하고 있어", time: "" }, { text: "밥도 잘 챙겨 먹구 있었엉", time: "" },
+        { text: "뉴욕 거리 보면서 힐링 좀 했어", time: "" }, { text: "몸이 무거울 땐 마음이라도 가벼워야지", time: "07:00" }
+      ],
+      "2026-11-21": [ { text: "메시지를 입력해 주세요", time: "" }, { text: "메시지를 입력해 주세요", time: "20:18" } ]
     };
-    // October placeholders, except days 14, 21, 23, and 27.
     const excludedOctoberDays = [14, 21, 23, 27];
     for (let day = 1; day <= 31; day += 1) {
       const key = `2026-10-${String(day).padStart(2, "0")}`;
-      if (!excludedOctoberDays.includes(day) && !messagesByDate[key]) {
-        messagesByDate[key] = [{ text: "메시지를 입력해 주세요", time: "" }];
-      }
+      if (!excludedOctoberDays.includes(day) && !messagesByDate[key]) messagesByDate[key] = [{ text: "메시지를 입력해 주세요", time: "" }];
     }
 
     const grid = document.getElementById("calendarGrid");
@@ -322,195 +218,112 @@
     const nextPhotoButton = document.getElementById("nextPhoto");
     const dateFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
     const monthFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long" });
-    let year = 2026;
-    let month = 9;
-    let lightboxPhotos = [];
-    let currentPhotoIndex = 0;
-
+    let year = 2026, month = 9, lightboxPhotos = [], currentPhotoIndex = 0;
     function dateKey(y, m, d) { return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`; }
-
     function renderCalendar() {
       grid.replaceChildren();
       document.getElementById("calendarTitle").textContent = monthFormat.format(new Date(year, month, 1));
       document.getElementById("previousMonth").disabled = year === 2026 && month === 9;
-      const offset = new Date(year, month, 1).getDay();
-      const count = new Date(year, month + 1, 0).getDate();
+      const offset = new Date(year, month, 1).getDay(), count = new Date(year, month + 1, 0).getDate();
       for (let cell = 0; cell < 42; cell += 1) {
         const day = cell - offset + 1;
-        if (day < 1 || day > count) {
-          const blank = document.createElement("span");
-          blank.className = "calendar-day calendar-spacer";
-          grid.appendChild(blank);
-          continue;
-        }
-        const key = dateKey(year, month, day);
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "calendar-day";
-        button.textContent = day;
+        if (day < 1 || day > count) { const blank = document.createElement("span"); blank.className = "calendar-day calendar-spacer"; grid.appendChild(blank); continue; }
+        const key = dateKey(year, month, day), button = document.createElement("button");
+        button.type = "button"; button.className = "calendar-day"; button.textContent = day;
         button.setAttribute("aria-label", dateFormat.format(new Date(year, month, day)));
         if (messagesByDate[key]) button.classList.add("has-message");
-        button.addEventListener("click", () => openDate(key));
-        grid.appendChild(button);
+        button.addEventListener("click", () => openDate(key)); grid.appendChild(button);
       }
     }
-
-    function updateLightboxPhoto() {
-      const src = lightboxPhotos[currentPhotoIndex];
-      if (!src) return;
-      lightboxImage.src = src;
-      lightboxImage.alt = `확대된 사진 ${currentPhotoIndex + 1} / ${lightboxPhotos.length}`;
-      photoDownload.href = src;
-      photoDownload.download = src.split("/").pop();
-      photoCount.textContent = `${currentPhotoIndex + 1} / ${lightboxPhotos.length}`;
-      previousPhotoButton.disabled = currentPhotoIndex === 0;
-      nextPhotoButton.disabled = currentPhotoIndex === lightboxPhotos.length - 1;
+    function formatTime(seconds) {
+      if (!Number.isFinite(seconds)) return "0:00";
+      const value = Math.max(0, Math.floor(seconds));
+      return `${Math.floor(value / 60)}:${String(value % 60).padStart(2, "0")}`;
     }
-
     function showPhoto(photos, index) {
-      lightboxPhotos = photos;
-      currentPhotoIndex = index;
-      updateLightboxPhoto();
-      photoLightbox.showModal();
+      lightboxPhotos = photos; currentPhotoIndex = index; updateLightboxPhoto(); photoLightbox.showModal();
     }
-
+    function updateLightboxPhoto() {
+      const src = lightboxPhotos[currentPhotoIndex]; if (!src) return;
+      lightboxImage.src = src; lightboxImage.alt = `확대된 사진 ${currentPhotoIndex + 1} / ${lightboxPhotos.length}`;
+      photoDownload.href = src; photoDownload.download = src.split("/").pop();
+      photoCount.textContent = `${currentPhotoIndex + 1} / ${lightboxPhotos.length}`;
+      previousPhotoButton.disabled = currentPhotoIndex === 0; nextPhotoButton.disabled = currentPhotoIndex === lightboxPhotos.length - 1;
+    }
     function renderMessageItem(item, content) {
       if (item.type === "photos") {
-        const row = document.createElement("div");
-        row.className = "message-row";
-        const photoGrid = document.createElement("div");
-        photoGrid.className = "message-photo-grid";
+        const row = document.createElement("div"), photoGrid = document.createElement("div");
+        row.className = "message-row"; photoGrid.className = "message-photo-grid";
         item.photos.forEach((src, index) => {
-          const button = document.createElement("button");
-          button.type = "button";
-          button.className = "message-photo-button";
-          button.setAttribute("aria-label", `사진 ${index + 1} 크게 보기`);
-          const image = document.createElement("img");
-          image.src = src;
-          image.alt = `박성호가 보낸 사진 ${index + 1}`;
-          button.appendChild(image);
-          button.addEventListener("click", () => showPhoto(item.photos, index));
-          photoGrid.appendChild(button);
+          const button = document.createElement("button"), image = document.createElement("img");
+          button.type = "button"; button.className = "message-photo-button"; button.setAttribute("aria-label", `사진 ${index + 1} 크게 보기`);
+          image.src = src; image.alt = `박성호가 보낸 사진 ${index + 1}`; button.appendChild(image);
+          button.addEventListener("click", () => showPhoto(item.photos, index)); photoGrid.appendChild(button);
         });
-        row.appendChild(photoGrid);
-        content.appendChild(row);
-        if (item.time) {
-          const timeRow = document.createElement("div");
-          timeRow.className = "message-row";
-          const stamp = document.createElement("time");
-          stamp.textContent = item.time;
-          timeRow.appendChild(stamp);
-          content.appendChild(timeRow);
-        }
+        row.appendChild(photoGrid); content.appendChild(row);
+        if (item.time) { const timeRow = document.createElement("div"), stamp = document.createElement("time"); timeRow.className = "message-row"; stamp.textContent = item.time; timeRow.appendChild(stamp); content.appendChild(timeRow); }
         return;
       }
-      const row = document.createElement("div");
-      row.className = "message-row";
-      const bubble = document.createElement("p");
-      bubble.className = "bubble";
-      bubble.textContent = item.text;
-      row.appendChild(bubble);
-      if (item.time) {
-        const stamp = document.createElement("time");
-        stamp.textContent = item.time;
-        row.appendChild(stamp);
+      if (item.type === "audio") {
+        const row = document.createElement("div"), player = document.createElement("div"), audio = document.createElement("audio");
+        const toggle = document.createElement("button"), details = document.createElement("div"), progress = document.createElement("input"), times = document.createElement("div");
+        row.className = "message-row"; player.className = "message-audio"; audio.src = item.src; audio.preload = "metadata";
+        toggle.type = "button"; toggle.className = "message-audio-toggle"; toggle.textContent = "▶"; toggle.setAttribute("aria-label", "음성 메시지 재생");
+        details.className = "message-audio-details"; progress.className = "message-audio-progress"; progress.type = "range"; progress.min = "0"; progress.max = "100"; progress.value = "0"; progress.setAttribute("aria-label", "음성 메시지 재생 위치");
+        times.className = "message-audio-times"; const elapsed = document.createElement("span"), duration = document.createElement("span");
+        elapsed.textContent = "0:00"; duration.textContent = "…"; times.append(elapsed, duration); details.append(progress, times);
+        toggle.addEventListener("click", () => {
+          if (audio.paused) { audio.play().catch(() => { toggle.textContent = "▶"; }); }
+          else audio.pause();
+        });
+        audio.addEventListener("loadedmetadata", () => { duration.textContent = formatTime(audio.duration); });
+        audio.addEventListener("timeupdate", () => { elapsed.textContent = formatTime(audio.currentTime); progress.value = audio.duration ? String(audio.currentTime / audio.duration * 100) : "0"; });
+        audio.addEventListener("play", () => { toggle.textContent = "■"; toggle.setAttribute("aria-label", "음성 메시지 정지"); });
+        audio.addEventListener("pause", () => { toggle.textContent = "▶"; toggle.setAttribute("aria-label", "음성 메시지 재생"); });
+        audio.addEventListener("ended", () => { audio.currentTime = 0; elapsed.textContent = "0:00"; progress.value = "0"; });
+        progress.addEventListener("input", () => { if (Number.isFinite(audio.duration)) audio.currentTime = Number(progress.value) / 100 * audio.duration; });
+        player.append(toggle, details, audio); row.appendChild(player); content.appendChild(row);
+        if (item.time) { const timeRow = document.createElement("div"), stamp = document.createElement("time"); timeRow.className = "message-row"; stamp.textContent = item.time; timeRow.appendChild(stamp); content.appendChild(timeRow); }
+        return;
       }
+      const row = document.createElement("div"), bubble = document.createElement("p");
+      row.className = "message-row"; bubble.className = "bubble"; bubble.textContent = item.text; row.appendChild(bubble);
+      if (item.time) { const stamp = document.createElement("time"); stamp.textContent = item.time; row.appendChild(stamp); }
       content.appendChild(row);
     }
-
     function openDate(key) {
-      const [y, m, d] = key.split("-").map(Number);
-      const date = new Date(y, m - 1, d);
-      chatMessages.replaceChildren();
-      const group = document.createElement("section");
-      group.className = "date-group";
-      const dateLabel = document.createElement("div");
-      dateLabel.className = "chat-date";
-      const label = document.createElement("span");
-      label.textContent = dateFormat.format(date);
-      dateLabel.appendChild(label);
-      group.appendChild(dateLabel);
+      const [y, m, d] = key.split("-").map(Number), date = new Date(y, m - 1, d);
+      chatMessages.replaceChildren(); const group = document.createElement("section"), dateLabel = document.createElement("div"), label = document.createElement("span");
+      group.className = "date-group"; dateLabel.className = "chat-date"; label.textContent = dateFormat.format(date); dateLabel.appendChild(label); group.appendChild(dateLabel);
       const messages = messagesByDate[key];
-      if (!messages) {
-        const empty = document.createElement("p");
-        empty.className = "message-empty";
-        empty.textContent = "이 날짜에는 메시지가 없어요.";
-        group.appendChild(empty);
-      } else {
-        const batches = [];
-        let pendingWithoutTime = [];
-        messages.forEach((message) => {
-          if (!message.time) { pendingWithoutTime.push(message); return; }
-          batches.push({ messages: [...pendingWithoutTime, message] });
-          pendingWithoutTime = [];
-        });
+      if (!messages) { const empty = document.createElement("p"); empty.className = "message-empty"; empty.textContent = "이 날짜에는 메시지가 없어요."; group.appendChild(empty); }
+      else {
+        const batches = []; let pendingWithoutTime = [];
+        messages.forEach((message) => { if (!message.time) { pendingWithoutTime.push(message); return; } batches.push({ messages: [...pendingWithoutTime, message] }); pendingWithoutTime = []; });
         if (pendingWithoutTime.length) batches.push({ messages: pendingWithoutTime });
         batches.forEach((batch) => {
-          const entry = document.createElement("div");
-          entry.className = "message-batch";
-          const avatar = document.createElement("img");
-          avatar.className = "message-avatar";
-          avatar.src = "IMG_8203.jpeg";
-          avatar.alt = "";
-          entry.appendChild(avatar);
-          const content = document.createElement("div");
-          content.className = "message-batch-content";
-          const sender = document.createElement("span");
-          sender.className = "sender-name";
-          sender.textContent = "박성호";
-          content.appendChild(sender);
-          batch.messages.forEach((item) => renderMessageItem(item, content));
-          entry.appendChild(content);
-          group.appendChild(entry);
+          const entry = document.createElement("div"), avatar = document.createElement("img"), content = document.createElement("div"), sender = document.createElement("span");
+          entry.className = "message-batch"; avatar.className = "message-avatar"; avatar.src = "IMG_8203.jpeg"; avatar.alt = ""; entry.appendChild(avatar);
+          content.className = "message-batch-content"; sender.className = "sender-name"; sender.textContent = "박성호"; content.appendChild(sender);
+          batch.messages.forEach((item) => renderMessageItem(item, content)); entry.appendChild(content); group.appendChild(entry);
         });
       }
-      chatMessages.appendChild(group);
-      document.getElementById("chatDate").textContent = dateFormat.format(date);
-      calendar.classList.add("is-hidden");
-      chatView.classList.add("is-visible");
-      chatMessages.scrollTop = 0;
-      document.getElementById("backToCalendar").focus();
+      chatMessages.appendChild(group); document.getElementById("chatDate").textContent = dateFormat.format(date);
+      calendar.classList.add("is-hidden"); chatView.classList.add("is-visible"); chatMessages.scrollTop = 0; document.getElementById("backToCalendar").focus();
     }
-
-    function shiftMonth(amount) {
-      month += amount;
-      if (month < 0) { month = 11; year -= 1; }
-      if (month > 11) { month = 0; year += 1; }
-      renderCalendar();
-    }
-
+    function shiftMonth(amount) { month += amount; if (month < 0) { month = 11; year -= 1; } if (month > 11) { month = 0; year += 1; } renderCalendar(); }
     document.getElementById("previousMonth").addEventListener("click", () => shiftMonth(-1));
     document.getElementById("nextMonth").addEventListener("click", () => shiftMonth(1));
-    document.getElementById("backToCalendar").addEventListener("click", () => {
-      chatView.classList.remove("is-visible");
-      calendar.classList.remove("is-hidden");
-    });
-    previousPhotoButton.addEventListener("click", () => {
-      if (currentPhotoIndex > 0) { currentPhotoIndex -= 1; updateLightboxPhoto(); }
-    });
-    nextPhotoButton.addEventListener("click", () => {
-      if (currentPhotoIndex < lightboxPhotos.length - 1) { currentPhotoIndex += 1; updateLightboxPhoto(); }
-    });
+    document.getElementById("backToCalendar").addEventListener("click", () => { chatView.classList.remove("is-visible"); calendar.classList.remove("is-hidden"); });
+    previousPhotoButton.addEventListener("click", () => { if (currentPhotoIndex > 0) { currentPhotoIndex -= 1; updateLightboxPhoto(); } });
+    nextPhotoButton.addEventListener("click", () => { if (currentPhotoIndex < lightboxPhotos.length - 1) { currentPhotoIndex += 1; updateLightboxPhoto(); } });
     photoLightbox.addEventListener("keydown", (event) => {
-      if (event.key === "ArrowLeft" && currentPhotoIndex > 0) {
-        event.preventDefault();
-        currentPhotoIndex -= 1;
-        updateLightboxPhoto();
-      } else if (event.key === "ArrowRight" && currentPhotoIndex < lightboxPhotos.length - 1) {
-        event.preventDefault();
-        currentPhotoIndex += 1;
-        updateLightboxPhoto();
-      }
+      if (event.key === "ArrowLeft" && currentPhotoIndex > 0) { event.preventDefault(); currentPhotoIndex -= 1; updateLightboxPhoto(); }
+      else if (event.key === "ArrowRight" && currentPhotoIndex < lightboxPhotos.length - 1) { event.preventDefault(); currentPhotoIndex += 1; updateLightboxPhoto(); }
     });
     document.getElementById("closePhotoLightbox").addEventListener("click", () => photoLightbox.close());
-    photoLightbox.addEventListener("click", (event) => {
-      if (event.target === photoLightbox) photoLightbox.close();
-    });
-    photoLightbox.addEventListener("close", () => {
-      lightboxImage.removeAttribute("src");
-      lightboxPhotos = [];
-      currentPhotoIndex = 0;
-    });
+    photoLightbox.addEventListener("click", (event) => { if (event.target === photoLightbox) photoLightbox.close(); });
+    photoLightbox.addEventListener("close", () => { lightboxImage.removeAttribute("src"); lightboxPhotos = []; currentPhotoIndex = 0; });
     renderCalendar();
   </script>
 </body>
