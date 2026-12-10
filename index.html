@@ -7,6 +7,18 @@
   <meta name="description" content="성호의 메시지와 순간을 모아둔 작은 아카이브입니다.">
   <title>성호 아카이브</title>
   <link rel="stylesheet" href="styles.css">
+  <style>
+    /* Keep a single compose-label span as plain text, not the plus-icon circle. */
+    .chat-compose span:only-child {
+      display: inline;
+      width: auto;
+      height: auto;
+      border-radius: 0;
+      background: transparent;
+      color: inherit;
+      font-size: inherit;
+    }
+  </style>
 </head>
 <body>
   <header class="site-header">
