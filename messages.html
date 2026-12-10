@@ -28,7 +28,8 @@
     .message-chat-topbar { flex: 0 0 58px; }
     .message-chat-topbar .chat-back { display: grid; place-items: center; width: 28px; height: 40px; padding: 0; border: 0; background: transparent; cursor: pointer; }
     .message-chat-date { margin-left: auto; color: #888; font-size: 11px; }
-    .message-chat-body { position: relative; inset: auto; flex: 1; min-height: 0; overflow-y: auto; padding: 14px; }
+    .message-chat-body { position: relative; inset: auto; flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 14px 14px 76px; scroll-padding-bottom: 76px; overscroll-behavior: contain; }
+    .message-chat-body > .date-group { flex: 0 0 auto; }
     .message-empty { margin: 22px 4px; color: #888; font-size: 13px; text-align: center; }
     .message-batch { display: flex; align-items: flex-start; gap: 9px; margin-top: 8px; }
     .message-batch .message-avatar { flex: 0 0 30px; }
@@ -40,14 +41,23 @@
     .photo-lightbox::backdrop { background: rgb(0 0 0 / 82%); }
     .photo-lightbox img { display: block; max-width: 100%; max-height: calc(94vh - 100px); margin: 0 auto; object-fit: contain; }
     .photo-lightbox-actions { position: absolute; top: 10px; right: 12px; left: 12px; display: flex; justify-content: space-between; align-items: center; }
-    .photo-lightbox-actions button, .photo-lightbox-actions a { padding: 8px 12px; border: 0; border-radius: 6px; background: #333; color: #fff; font: 13px var(--sans); cursor: pointer; }
+    .photo-lightbox-icon { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: #333; color: #fff; cursor: pointer; }
+    .photo-lightbox-icon:hover { background: #555; }
+    .photo-lightbox-icon:focus-visible, .photo-lightbox-nav:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    .photo-lightbox-icon svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
     .photo-lightbox-nav { position: absolute; top: 50%; display: grid; place-items: center; width: 40px; height: 52px; padding: 0; border: 0; border-radius: 8px; background: rgb(55 55 55 / 85%); color: #fff; font: 34px/1 Arial, sans-serif; cursor: pointer; transform: translateY(-50%); }
     .photo-lightbox-nav:hover:not(:disabled) { background: #555; }
     .photo-lightbox-nav:disabled { opacity: .35; cursor: default; }
     .photo-lightbox-prev { left: 10px; }
     .photo-lightbox-next { right: 10px; }
     .photo-lightbox-count { position: absolute; bottom: 10px; left: 50%; color: #ddd; font-size: 12px; transform: translateX(-50%); }
-    @media (max-width: 600px) { .calendar-view { padding: 14px 13px 18px; } .calendar-weekdays { min-height: 42px; } .calendar-day { margin: 1px; font-size: 14px; } .photo-lightbox { padding-right: 48px; padding-left: 48px; } }
+    @media (max-width: 600px) {
+      .calendar-view { padding: 14px 13px 18px; }
+      .calendar-weekdays { min-height: 42px; }
+      .calendar-day { margin: 1px; font-size: 14px; }
+      .photo-lightbox { padding-right: 48px; padding-left: 48px; }
+      .message-chat-body { padding-bottom: 76px; }
+    }
   </style>
 </head>
 <body>
@@ -83,8 +93,12 @@
             <div class="chat-messages message-chat-body" id="chatMessages"></div>
             <dialog class="photo-lightbox" id="photoLightbox" aria-label="사진 크게 보기">
               <div class="photo-lightbox-actions">
-                <a id="photoDownload" href="#" download>사진 저장</a>
-                <button id="closePhotoLightbox" type="button">닫기</button>
+                <a class="photo-lightbox-icon" id="photoDownload" href="#" download aria-label="사진 저장" title="사진 저장">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M5 16v4h14v-4"/></svg>
+                </a>
+                <button class="photo-lightbox-icon" id="closePhotoLightbox" type="button" aria-label="닫기" title="닫기">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                </button>
               </div>
               <button class="photo-lightbox-nav photo-lightbox-prev" id="previousPhoto" type="button" aria-label="이전 사진">‹</button>
               <img id="lightboxImage" alt="확대된 사진">
@@ -131,11 +145,11 @@
         { type: "photos", photos: ["261001-1.JPG", "261001-2.JPG", "261001-3.JPG"], time: "20:31" },
         { text: "이거 찍을 때 진짜 너무 더웠어", time: "" },
         { text: "녹아내렸어..", time: "20:32" },
-        { text: "자몽아이스크림 ㅋㅋㅋㅋㅋㅋㅋ", time: "20:33"},
+        { text: "자몽아이스크림 ㅋㅋㅋㅋㅋㅋㅋ", time: "20:33" },
         { text: "지금 뭐하고 있어?", time: "20:34" },
         { text: "나랑 얘기하고 있지", time: "" },
-        { text: "맞지", time: ""},
-        { text: "ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ", time: "20:36"}
+        { text: "맞지", time: "" },
+        { text: "ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ", time: "20:36" }
       ],
       "2026-10-05": [
         { text: "나는 무대 준비하고 있어", time: "" },
@@ -323,6 +337,7 @@
       document.getElementById("chatDate").textContent = dateFormat.format(date);
       calendar.classList.add("is-hidden");
       chatView.classList.add("is-visible");
+      chatMessages.scrollTop = 0;
       document.getElementById("backToCalendar").focus();
     }
 
