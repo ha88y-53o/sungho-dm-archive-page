@@ -107,3 +107,14 @@ code { color: var(--ink); font-size: .95em; }
   .selected-messages { flex-basis: 140px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+
+/* Messages chat has one label span, so suppress the generic plus-circle styling. */
+.date-chat-view .chat-compose span:only-child {
+  display: inline;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+}
