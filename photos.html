@@ -52,11 +52,11 @@
     // Replace this array with your real photos.
     // Example item: { src: "photos/IMG_0001.jpeg", date: "2026-12-11", time: "14:20" }
     // If src is empty, a colored placeholder tile is shown instead.
-    const photos = [];
-    const sample = { "2026-12-11": 5, "2026-12-09": 2, "2026-12-02": 7, "2026-11-28": 3, "2026-11-15": 4, "2026-11-03": 6, "2026-10-31": 1, "2026-10-12": 8 };
-    Object.entries(sample).forEach(([date, count], d) => {
-      for (let i = 0; i < count; i += 1) photos.push({ src: "", date, time: `${String(9 + i).padStart(2, "0")}:${String((i * 17) % 60).padStart(2, "0")}`, hue: (d * 47 + i * 23) % 360 });
-    });
+    const photos = [
+      { src: "photos/261001-1.JPG", date: "2026-10-01", time: "20:31" },
+      { src: "photos/261001-2.JPG", date: "2026-10-01", time: "20:31" },
+      { src: "photos/261001-3.JPG", date: "2026-10-01", time: "20:31" }
+    ];
 
     const body = document.getElementById("galleryBody");
     const dateFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
