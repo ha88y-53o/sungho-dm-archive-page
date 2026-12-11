@@ -117,7 +117,7 @@
     // Default titles are numbered from the oldest message ("음성 메시지 1" = oldest).
     [...tracks].sort((a, b) => `${a.date} ${a.time || ""}`.localeCompare(`${b.date} ${b.time || ""}`)).forEach((t, i) => { t.title = t.title || `음성 메시지 ${i + 1}`; });
     // The list shows the newest first.
-    const list = [...tracks].sort((a, b) => `${b.date} ${b.time || ""}`.localeCompare(`${a.date} ${a.time || ""}`));
+    const list = [...tracks].sort((a, b) => `${a.date} ${a.time || ""}`.localeCompare(`${b.date} ${b.time || ""}`));
     const dateFmt = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long", day: "numeric" });
     const ICON = {
       play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
