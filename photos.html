@@ -16,12 +16,27 @@
     .gallery-body { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 14px; }
     .gallery-date { position: sticky; top: 0; z-index: 1; margin: 0; padding: 12px 18px 6px; background: #fff; font-size: 12.5px; font-weight: 600; }
     .gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 0 2px; }
-    .gallery-photo { display: block; min-width: 0; aspect-ratio: 1; padding: 0; overflow: hidden; border: 0; background: #f2f0ed; cursor: pointer; }
+    .gallery-photo { display: block; min-width: 0; aspect-ratio: 1; padding: 0; overflow: hidden; border: 0; background: #f2f0ed; cursor: zoom-in; }
     .gallery-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .gallery-photo:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     .gallery-empty { margin: 40px 18px; color: var(--muted); font-size: 13px; text-align: center; }
+    .photo-lightbox { width: min(94vw, 900px); max-width: none; max-height: 94vh; padding: 48px 56px 16px; border: 0; border-radius: 12px; background: #181818; color: #fff; }
+    .photo-lightbox::backdrop { background: rgb(0 0 0 / 82%); }
+    .photo-lightbox img { display: block; max-width: 100%; max-height: calc(94vh - 100px); margin: 0 auto; object-fit: contain; }
+    .photo-lightbox-actions { position: absolute; top: 10px; right: 12px; left: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .photo-lightbox-icon { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: #333; color: #fff; cursor: pointer; }
+    .photo-lightbox-icon:hover { background: #555; }
+    .photo-lightbox-icon:focus-visible, .photo-lightbox-nav:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    .photo-lightbox-icon svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+    .photo-lightbox-nav { position: absolute; top: 50%; display: grid; place-items: center; width: 40px; height: 52px; padding: 0; border: 0; border-radius: 8px; background: rgb(55 55 55 / 85%); color: #fff; cursor: pointer; font: 30px/1 Arial, sans-serif; transform: translateY(-50%); }
+    .photo-lightbox-nav:hover:not(:disabled) { background: #555; }
+    .photo-lightbox-nav:disabled { opacity: .35; cursor: default; }
+    .photo-lightbox-prev { left: 10px; }
+    .photo-lightbox-next { right: 10px; }
+    .photo-lightbox-count { position: absolute; bottom: 10px; left: 50%; color: #ddd; font-size: 12px; transform: translateX(-50%); }
     @media (max-width: 600px) {
       .message-phone { width: min(100% - 36px, 340px); }
+      .photo-lightbox { padding-right: 48px; padding-left: 48px; }
     }
   </style>
 </head>
@@ -43,23 +58,51 @@
             <div class="gallery-header"><h1>사진</h1><p id="galleryCount"></p></div>
             <div class="gallery-body" id="galleryBody"></div>
           </div>
+          <dialog class="photo-lightbox" id="photoLightbox" aria-label="사진 크게 보기">
+            <div class="photo-lightbox-actions">
+              <a class="photo-lightbox-icon" id="photoDownload" href="#" download aria-label="사진 저장" title="사진 저장"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 15v4h14v-4"/></svg></a>
+              <button class="photo-lightbox-icon" id="closePhotoLightbox" type="button" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+            </div>
+            <button class="photo-lightbox-nav photo-lightbox-prev" id="previousPhoto" type="button" aria-label="이전 사진">‹</button>
+            <img id="lightboxImage" alt="확대된 사진">
+            <button class="photo-lightbox-nav photo-lightbox-next" id="nextPhoto" type="button" aria-label="다음 사진">›</button>
+            <span class="photo-lightbox-count" id="photoCount" aria-live="polite"></span>
+          </dialog>
         </section>
       </div>
     </div>
   </main>
   <footer class="site-footer"><span>@ha88y_53o</span><a href="index.html">홈으로 ↗</a></footer>
   <script>
-    // Replace this array with your real photos.
-    // Example item: { src: "photos/IMG_0001.jpeg", date: "2026-12-11", time: "14:20" }
-    // If src is empty, a colored placeholder tile is shown instead.
+    // Put your photos here. src is the file name (or path) of the photo.
+    // Example: { src: "261001-1.JPG", date: "2026-10-01", time: "20:31" }
     const photos = [
       { src: "261001-1.JPG", date: "2026-10-01", time: "20:31" },
       { src: "261001-2.JPG", date: "2026-10-01", time: "20:31" },
       { src: "261001-3.JPG", date: "2026-10-01", time: "20:31" }
     ];
-    
-        const body = document.getElementById("galleryBody");
+
+    const body = document.getElementById("galleryBody");
+    const photoLightbox = document.getElementById("photoLightbox");
+    const lightboxImage = document.getElementById("lightboxImage");
+    const photoDownload = document.getElementById("photoDownload");
+    const photoCount = document.getElementById("photoCount");
+    const previousPhotoButton = document.getElementById("previousPhoto");
+    const nextPhotoButton = document.getElementById("nextPhoto");
     const dateFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
+    let lightboxPhotos = [], currentPhotoIndex = 0;
+
+    // Same lightbox logic as the chat screen.
+    function showPhoto(list, index) {
+      lightboxPhotos = list; currentPhotoIndex = index; updateLightboxPhoto(); photoLightbox.showModal();
+    }
+    function updateLightboxPhoto() {
+      const src = lightboxPhotos[currentPhotoIndex]; if (!src) return;
+      lightboxImage.src = src; lightboxImage.alt = `확대된 사진 ${currentPhotoIndex + 1} / ${lightboxPhotos.length}`;
+      photoDownload.href = src; photoDownload.download = src.split("/").pop();
+      photoCount.textContent = `${currentPhotoIndex + 1} / ${lightboxPhotos.length}`;
+      previousPhotoButton.disabled = currentPhotoIndex === 0; nextPhotoButton.disabled = currentPhotoIndex === lightboxPhotos.length - 1;
+    }
 
     function renderGallery() {
       body.replaceChildren();
@@ -72,7 +115,8 @@
       }
       // Newest date first; within the same date, latest time first.
       const sorted = [...photos].sort((a, b) => `${b.date} ${b.time || ""}`.localeCompare(`${a.date} ${a.time || ""}`));
-      // Group photos by date (Map keeps the sorted order).
+      // The lightbox moves through all photos in this same order (newest first).
+      const lightboxList = sorted.filter((photo) => photo.src).map((photo) => photo.src);
       const groups = new Map();
       sorted.forEach((photo) => {
         if (!groups.has(photo.date)) groups.set(photo.date, []);
@@ -86,21 +130,33 @@
         items.forEach((photo, index) => {
           const button = document.createElement("button");
           button.type = "button"; button.className = "gallery-photo";
-          button.setAttribute("aria-label", `${heading.textContent} 사진 ${index + 1}`);
+          button.setAttribute("aria-label", `${heading.textContent} 사진 ${index + 1} 크게 보기`);
           if (photo.src) {
             const image = document.createElement("img");
             image.src = photo.src; image.alt = ""; image.loading = "lazy";
+            // If the file is not found, show a plain tile and log the path in the console (F12).
+            image.addEventListener("error", () => { image.remove(); button.style.background = "#e8d9d4"; console.warn("Photo not found:", photo.src); });
             button.appendChild(image);
+            button.addEventListener("click", () => showPhoto(lightboxList, lightboxList.indexOf(photo.src)));
           } else {
             button.style.background = `hsl(${photo.hue || 30} 28% 78%)`;
           }
-          // Hook for what happens when a photo is tapped:
-          // button.addEventListener("click", () => { ... });
           gridEl.appendChild(button);
         });
         body.append(heading, gridEl);
       });
     }
+
+    previousPhotoButton.addEventListener("click", () => { if (currentPhotoIndex > 0) { currentPhotoIndex -= 1; updateLightboxPhoto(); } });
+    nextPhotoButton.addEventListener("click", () => { if (currentPhotoIndex < lightboxPhotos.length - 1) { currentPhotoIndex += 1; updateLightboxPhoto(); } });
+    photoLightbox.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowLeft" && currentPhotoIndex > 0) { event.preventDefault(); currentPhotoIndex -= 1; updateLightboxPhoto(); }
+      else if (event.key === "ArrowRight" && currentPhotoIndex < lightboxPhotos.length - 1) { event.preventDefault(); currentPhotoIndex += 1; updateLightboxPhoto(); }
+    });
+    document.getElementById("closePhotoLightbox").addEventListener("click", () => photoLightbox.close());
+    photoLightbox.addEventListener("click", (event) => { if (event.target === photoLightbox) photoLightbox.close(); });
+    photoLightbox.addEventListener("close", () => { lightboxImage.removeAttribute("src"); lightboxPhotos = []; currentPhotoIndex = 0; });
+
     renderGallery();
   </script>
 </body>
