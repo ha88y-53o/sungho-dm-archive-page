@@ -53,12 +53,12 @@
     // Example item: { src: "photos/IMG_0001.jpeg", date: "2026-12-11", time: "14:20" }
     // If src is empty, a colored placeholder tile is shown instead.
     const photos = [
-      { type: "photos", photos:["261001-1.JPG"], date: "2026-10-01", time: "20:31" },
-      { type: "photos", photos:["261001-2.JPG"], date: "2026-10-01", time: "20:31" },
-      { type: "photos", photos:["261001-3.JPG"], date: "2026-10-01", time: "20:31" }
+      { src: "261001-1.JPG", date: "2026-10-01", time: "20:31" },
+      { src: "261001-2.JPG", date: "2026-10-01", time: "20:31" },
+      { src: "261001-3.JPG", date: "2026-10-01", time: "20:31" }
     ];
-
-    const body = document.getElementById("galleryBody");
+    
+        const body = document.getElementById("galleryBody");
     const dateFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
 
     function renderGallery() {
