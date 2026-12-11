@@ -4,29 +4,104 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <title>사진 — 성호 아카이브</title>
+  <title>messages — SUNGHO DM archive</title>
   <link rel="stylesheet" href="styles.css">
+  <style>
+    .message-phone { width: min(100%, 370px); }
+    .message-screen { position: absolute; inset: 42px 0 0; }
+    .gallery-view { position: absolute; inset: 0; display: flex; flex-direction: column; background: #fff; }
+    .gallery-header { flex: 0 0 auto; padding: 14px 18px 10px; border-bottom: 1px solid #f0efed; }
+    .gallery-header h1 { margin: 0; font-size: 19px; font-weight: 600; }
+    .gallery-header p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .gallery-body { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 14px; }
+    .gallery-date { position: sticky; top: 0; z-index: 1; margin: 0; padding: 12px 18px 6px; background: #fff; font-size: 12.5px; font-weight: 600; }
+    .gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 0 2px; }
+    .gallery-photo { display: block; min-width: 0; aspect-ratio: 1; padding: 0; overflow: hidden; border: 0; background: #f2f0ed; cursor: pointer; }
+    .gallery-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .gallery-photo:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .gallery-empty { margin: 40px 18px; color: var(--muted); font-size: 13px; text-align: center; }
+    @media (max-width: 600px) {
+      .message-phone { width: min(100% - 36px, 340px); }
+    }
+  </style>
 </head>
 <body>
   <header class="site-header">
-    <a class="wordmark" href="index.html">SUNGHO <span>archive</span></a>
+    <a class="wordmark" href="index.html">SUNGHO <span>DM archive</span></a>
     <nav aria-label="Main navigation">
-      <a href="messages.html">Messages</a>
-      <a aria-current="page" href="photos.html">Photos</a>
+      <a aria-current="page" href="messages.html">Messages</a>
+      <a href="photos.html">Photos</a>
       <a href="voice.html">Voice</a>
     </nav>
   </header>
-  <main class="page-main">
-    <a class="back-link" href="index.html">← 홈</a>
-    <p class="eyebrow">사진 기록 · 02</p>
-    <h1>사진</h1>
-    <p class="page-intro">사진을 한곳에서 편하게 둘러볼 수 있어요.</p>
-    <section class="empty-state" aria-label="사진 갤러리">
-      <span class="empty-mark" aria-hidden="true">▧</span>
-      <h2>아직 사진이 없어요.</h2>
-      <p>이미지를 <code>assets/images/</code> 폴더에 올린 뒤 이 페이지에 추가해 주세요. 공유 허가를 받은 사진만 게시해 주세요.</p>
-    </section>
+  <main class="message-main">
+    <div class="phone message-phone">
+      <div class="phone-screen">
+        <div class="phone-status" aria-hidden="true"><span>9:04</span><span>●●● &nbsp; ▰</span></div>
+        <section class="message-screen">
+          <div class="gallery-view" aria-label="갤러리">
+            <div class="gallery-header"><h1>사진</h1><p id="galleryCount"></p></div>
+            <div class="gallery-body" id="galleryBody"></div>
+          </div>
+        </section>
+      </div>
+    </div>
   </main>
-  <footer class="site-footer"><span>마음을 담아 만들었어요.</span><a href="index.html">홈으로 ↗</a></footer>
+  <footer class="site-footer"><span>@ha88y_53o</span><a href="index.html">홈으로 ↗</a></footer>
+  <script>
+    // Replace this array with your real photos.
+    // Example item: { src: "photos/IMG_0001.jpeg", date: "2026-12-11", time: "14:20" }
+    // If src is empty, a colored placeholder tile is shown instead.
+    const photos = [];
+    const sample = { "2026-12-11": 5, "2026-12-09": 2, "2026-12-02": 7, "2026-11-28": 3, "2026-11-15": 4, "2026-11-03": 6, "2026-10-31": 1, "2026-10-12": 8 };
+    Object.entries(sample).forEach(([date, count], d) => {
+      for (let i = 0; i < count; i += 1) photos.push({ src: "", date, time: `${String(9 + i).padStart(2, "0")}:${String((i * 17) % 60).padStart(2, "0")}`, hue: (d * 47 + i * 23) % 360 });
+    });
+
+    const body = document.getElementById("galleryBody");
+    const dateFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
+
+    function renderGallery() {
+      body.replaceChildren();
+      document.getElementById("galleryCount").textContent = `사진 ${photos.length}장`;
+      if (!photos.length) {
+        const empty = document.createElement("p");
+        empty.className = "gallery-empty"; empty.textContent = "보관된 사진이 없어요.";
+        body.appendChild(empty);
+        return;
+      }
+      // Newest date first; within the same date, latest time first.
+      const sorted = [...photos].sort((a, b) => `${b.date} ${b.time || ""}`.localeCompare(`${a.date} ${a.time || ""}`));
+      // Group photos by date (Map keeps the sorted order).
+      const groups = new Map();
+      sorted.forEach((photo) => {
+        if (!groups.has(photo.date)) groups.set(photo.date, []);
+        groups.get(photo.date).push(photo);
+      });
+      groups.forEach((items, date) => {
+        const [y, m, d] = date.split("-").map(Number);
+        const heading = document.createElement("h2"), gridEl = document.createElement("div");
+        heading.className = "gallery-date"; heading.textContent = dateFormat.format(new Date(y, m - 1, d));
+        gridEl.className = "gallery-grid";
+        items.forEach((photo, index) => {
+          const button = document.createElement("button");
+          button.type = "button"; button.className = "gallery-photo";
+          button.setAttribute("aria-label", `${heading.textContent} 사진 ${index + 1}`);
+          if (photo.src) {
+            const image = document.createElement("img");
+            image.src = photo.src; image.alt = ""; image.loading = "lazy";
+            button.appendChild(image);
+          } else {
+            button.style.background = `hsl(${photo.hue || 30} 28% 78%)`;
+          }
+          // Hook for what happens when a photo is tapped:
+          // button.addEventListener("click", () => { ... });
+          gridEl.appendChild(button);
+        });
+        body.append(heading, gridEl);
+      });
+    }
+    renderGallery();
+  </script>
 </body>
 </html>
