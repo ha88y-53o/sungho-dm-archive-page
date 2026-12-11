@@ -105,15 +105,15 @@
     //   If it has a different name, add: mp4: "other-name.mp4"
     // - Optional: title: "원하는 제목"
     const rawTracks = [
-      { type: "audio", src: "261003-voice.mp3", time: "23:21" },
-      { type: "audio", src: "261004-voice.mp3", time: "00:01" },
-      { type: "audio", src: "261102-voice.mp3", time: "16:17" }
+      { type: "audio", src: "261003-voice.mp3", time: "23:21", title: "나 놀아달라고오" },
+      { type: "audio", src: "261004-voice.mp3", time: "00:01", title: "♪ 불청객 - DEAN" },
+      { type: "audio", src: "261102-voice.mp3", time: "16:17", title: "잘자아" }
     ];
 
     const $ = (id) => document.getElementById(id);
     const player = $("player");
     const dateFromName = (src) => { const m = src.split("/").pop().match(/^(\d{2})(\d{2})(\d{2})/); return m ? `20${m[1]}-${m[2]}-${m[3]}` : ""; };
-    const tracks = rawTracks.map((r) => ({ ...r, date: r.date || dateFromName(r.src), mp4: r.mp4 || r.src.replace(/\.mp3$/i, ".mp4") }));
+    const tracks = rawTracks.map((r) => ({ ...r, date: r.date || dateFromName(r.src), mp4: r.mp4 || r.src.replace(/\.mp3$/i, ".MP4") }));
     // Default titles are numbered from the oldest message ("음성 메시지 1" = oldest).
     [...tracks].sort((a, b) => `${a.date} ${a.time || ""}`.localeCompare(`${b.date} ${b.time || ""}`)).forEach((t, i) => { t.title = t.title || `음성 메시지 ${i + 1}`; });
     // The list shows the newest first.
