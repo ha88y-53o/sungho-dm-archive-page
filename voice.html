@@ -4,29 +4,207 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <title>음성 메시지 — 성호 아카이브</title>
+  <title>voice — SUNGHO DM archive</title>
   <link rel="stylesheet" href="styles.css">
+  <style>
+    .message-phone { width: min(100%, 370px); }
+    .message-screen { position: absolute; inset: 42px 0 0; }
+    .music-view { position: absolute; inset: 0; display: flex; flex-direction: column; background: #fff; overflow: hidden; }
+    .music-header { padding: 12px 18px 8px; }
+    .music-header h1 { margin: 0; font-size: 26px; font-weight: 700; }
+    .music-header p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+    .music-list { flex: 1 1 0; min-height: 0; overflow-y: auto; margin: 0; padding: 0 0 84px; list-style: none; }
+    .music-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 18px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+    .music-row:hover { background: #f6f4f1; }
+    .music-art { flex: 0 0 46px; width: 46px; height: 46px; border-radius: 6px; display: grid; place-items: center; color: #fff; font-size: 20px; }
+    .music-text { min-width: 0; flex: 1; }
+    .music-title { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .music-sub { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+    .music-row.is-current .music-title { color: #fa243c; }
+    .icon-btn { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; }
+    .icon-btn svg { width: 24px; height: 24px; fill: currentColor; }
+    .icon-btn:focus-visible, .music-row:focus-visible { outline: 2px solid #fa243c; outline-offset: 2px; }
+    .mini-player { position: absolute; inset: auto 8px 8px; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: #f2f0ed; box-shadow: 0 2px 10px rgb(0 0 0 / 12%); cursor: pointer; }
+    .mini-player[hidden] { display: none; }
+    .mini-art { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 6px; }
+    .mini-title { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .now-playing { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 8px 24px 22px; background: linear-gradient(#fbe8ea, #fff 60%); transform: translateY(100%); visibility: hidden; transition: transform .28s ease, visibility 0s .28s; }
+    .now-playing.is-open { transform: none; visibility: visible; transition-delay: 0s; }
+    .np-top { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; }
+    .np-top .np-close { justify-self: center; }
+    .np-top svg.stroke { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+    .np-art { width: 100%; max-width: 250px; aspect-ratio: 1; margin: 10px auto 18px; border-radius: 14px; display: grid; place-items: center; color: #fff; font-size: 64px; box-shadow: 0 10px 28px rgb(0 0 0 / 18%); }
+    .np-title { margin: 0; font-size: 19px; font-weight: 700; }
+    .np-sub { margin: 3px 0 14px; color: var(--muted); font-size: 13px; }
+    .np-seek { width: 100%; accent-color: #fa243c; }
+    .np-times { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .np-controls { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-bottom: 14px; }
+    .np-controls .icon-btn { width: 46px; height: 46px; }
+    .np-controls .np-play { width: 62px; height: 62px; background: #fa243c; color: #fff; }
+    .np-controls .np-play svg { width: 30px; height: 30px; }
+    @media (max-width: 600px) { .message-phone { width: min(100% - 36px, 340px); } }
+  </style>
 </head>
 <body>
   <header class="site-header">
-    <a class="wordmark" href="index.html">SUNGHO <span>archive</span></a>
+    <a class="wordmark" href="index.html">SUNGHO <span>DM archive</span></a>
     <nav aria-label="Main navigation">
       <a href="messages.html">Messages</a>
       <a href="photos.html">Photos</a>
       <a aria-current="page" href="voice.html">Voice</a>
     </nav>
   </header>
-  <main class="page-main">
-    <a class="back-link" href="index.html">← 홈</a>
-    <p class="eyebrow">오디오 기록 · 03</p>
-    <h1>음성 메시지</h1>
-    <p class="page-intro">저장한 음성 메시지를 한곳에서 들을 수 있어요.</p>
-    <section class="empty-state" aria-label="음성 메시지 아카이브">
-      <span class="empty-mark" aria-hidden="true">◖))</span>
-      <h2>아직 녹음이 없어요.</h2>
-      <p>오디오 파일을 <code>assets/audio/</code> 폴더에 올린 뒤 이 페이지에 플레이어를 추가해 주세요. 공유 허가를 받은 녹음만 게시해 주세요.</p>
-    </section>
+  <main class="message-main">
+    <div class="phone message-phone">
+      <div class="phone-screen">
+        <div class="phone-status" aria-hidden="true"><span>9:04</span><span>●●● &nbsp; ▰</span></div>
+        <section class="message-screen">
+          <div class="music-view" aria-label="음성 메시지">
+            <div class="music-header"><h1>보관함</h1><p id="musicCount"></p></div>
+            <ul class="music-list" id="musicList"></ul>
+
+            <div class="mini-player" id="miniPlayer" hidden>
+              <div class="mini-art" id="miniArt"></div>
+              <span class="mini-title" id="miniTitle"></span>
+              <button class="icon-btn" id="miniPlay" type="button" aria-label="재생"></button>
+              <button class="icon-btn" id="miniNext" type="button" aria-label="다음 곡"></button>
+            </div>
+
+            <section class="now-playing" id="nowPlaying" aria-label="재생 중">
+              <div class="np-top">
+                <span></span>
+                <button class="icon-btn np-close" id="npClose" type="button" aria-label="닫기"><svg class="stroke" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+                <a class="icon-btn" id="npDownload" href="#" download aria-label="mp4로 저장" title="mp4로 저장"><svg class="stroke" viewBox="0 0 24 24"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 15v4h14v-4"/></svg></a>
+              </div>
+              <div class="np-art" id="npArt">♪</div>
+              <h2 class="np-title" id="npTitle"></h2>
+              <p class="np-sub" id="npSub"></p>
+              <input class="np-seek" id="npSeek" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
+              <div class="np-times"><span id="npElapsed">0:00</span><span id="npRemain">-0:00</span></div>
+              <div class="np-controls">
+                <button class="icon-btn" id="npPrev" type="button" aria-label="이전 곡"></button>
+                <button class="icon-btn" id="npBack" type="button" aria-label="15초 뒤로"></button>
+                <button class="icon-btn np-play" id="npPlay" type="button" aria-label="재생"></button>
+                <button class="icon-btn" id="npFwd" type="button" aria-label="15초 앞으로"></button>
+                <button class="icon-btn" id="npNext" type="button" aria-label="다음 곡"></button>
+              </div>
+            </section>
+          </div>
+        </section>
+      </div>
+    </div>
   </main>
-  <footer class="site-footer"><span>마음을 담아 만들었어요.</span><a href="index.html">홈으로 ↗</a></footer>
+  <footer class="site-footer"><span>@ha88y_53o</span><a href="index.html">홈으로 ↗</a></footer>
+  <audio id="player" preload="metadata"></audio>
+  <script>
+    // Add your voice messages here, in the same format you used in the chat:
+    //   { type: "audio", src: "261004-voice.mp3", time: "00:01" }
+    // - The date is read from the first 6 digits of the file name (261004 -> 2026-10-04).
+    //   If the name has no date, add one: date: "2026-10-04"
+    // - The mp4 for the download button is the same name with .mp4 (261004-voice.mp4).
+    //   If it has a different name, add: mp4: "other-name.mp4"
+    // - Optional: title: "원하는 제목"
+    const rawTracks = [
+      { type: "audio", src: "261003-voice.mp3", time: "23:21" },
+      { type: "audio", src: "261004-voice.mp3", time: "00:01" },
+      { type: "audio", src: "261102-voice.mp3", time: "16:17" }
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const player = $("player");
+    const dateFromName = (src) => { const m = src.split("/").pop().match(/^(\d{2})(\d{2})(\d{2})/); return m ? `20${m[1]}-${m[2]}-${m[3]}` : ""; };
+    const tracks = rawTracks.map((r) => ({ ...r, date: r.date || dateFromName(r.src), mp4: r.mp4 || r.src.replace(/\.mp3$/i, ".mp4") }));
+    // Default titles are numbered from the oldest message ("음성 메시지 1" = oldest).
+    [...tracks].sort((a, b) => `${a.date} ${a.time || ""}`.localeCompare(`${b.date} ${b.time || ""}`)).forEach((t, i) => { t.title = t.title || `음성 메시지 ${i + 1}`; });
+    // The list shows the newest first.
+    const list = [...tracks].sort((a, b) => `${b.date} ${b.time || ""}`.localeCompare(`${a.date} ${a.time || ""}`));
+    const dateFmt = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long", day: "numeric" });
+    const ICON = {
+      play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+      pause: '<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>',
+      prev: '<svg viewBox="0 0 24 24"><path d="M18 5v14l-9-7zM5.5 5H8v14H5.5z"/></svg>',
+      next: '<svg viewBox="0 0 24 24"><path d="M6 5v14l9-7zM16 5h2.5v14H16z"/></svg>',
+      back: '<svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><text x="12" y="16" font-size="7" text-anchor="middle" font-weight="700">15</text></svg>',
+      fwd: '<svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><text x="12" y="16" font-size="7" text-anchor="middle" font-weight="700">15</text></svg>'
+    };
+    let current = -1;
+
+    function fmt(s) { if (!Number.isFinite(s)) return "0:00"; const v = Math.max(0, Math.floor(s)); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}`; }
+    function dateText(t) { if (!t.date) return ""; const [y, m, d] = t.date.split("-").map(Number); return dateFmt.format(new Date(y, m - 1, d)); }
+    function artBg(i) { return `linear-gradient(135deg, hsl(${(i * 53 + 340) % 360} 75% 72%), hsl(${(i * 53 + 10) % 360} 70% 58%))`; }
+    function setSub(t) { t.subEl.textContent = t.error ? "파일을 찾을 수 없어요" : [dateText(t), t.duration ? fmt(t.duration) : ""].filter(Boolean).join(" · "); }
+
+    function renderList() {
+      $("musicCount").textContent = `음성 ${list.length}개`;
+      list.forEach((t, i) => {
+        const li = document.createElement("li"), row = document.createElement("button");
+        row.type = "button"; row.className = "music-row";
+        row.innerHTML = '<span class="music-art">♪</span><span class="music-text"><span class="music-title"></span><span class="music-sub"></span></span>';
+        row.querySelector(".music-art").style.background = artBg(i);
+        row.querySelector(".music-title").textContent = t.title;
+        t.rowEl = row; t.subEl = row.querySelector(".music-sub"); setSub(t);
+        row.addEventListener("click", () => select(i));
+        li.appendChild(row); $("musicList").appendChild(li);
+        // Load the length of each file so it can be shown in the list.
+        const probe = new Audio(); probe.preload = "metadata"; probe.src = t.src;
+        probe.addEventListener("loadedmetadata", () => { t.duration = probe.duration; setSub(t); });
+        probe.addEventListener("error", () => { t.error = true; setSub(t); console.warn("Audio not found:", t.src); });
+      });
+    }
+    function select(i) {
+      current = i; player.src = list[i].src;
+      player.play().catch(() => {}); update();
+    }
+    function update() {
+      const t = list[current];
+      $("miniPlayer").hidden = current < 0;
+      list.forEach((x, i) => x.rowEl.classList.toggle("is-current", i === current));
+      if (t) {
+        $("miniTitle").textContent = $("npTitle").textContent = t.title;
+        $("npSub").textContent = t.error ? "파일을 찾을 수 없어요" : dateText(t);
+        $("miniArt").style.background = $("npArt").style.background = artBg(current);
+        // The download button always gives the mp4 version of this message.
+        $("npDownload").href = t.mp4; $("npDownload").download = t.mp4.split("/").pop();
+      }
+      icons();
+    }
+    function icons() {
+      const html = player.paused ? ICON.play : ICON.pause, label = player.paused ? "재생" : "일시정지";
+      [$("miniPlay"), $("npPlay")].forEach((b) => { b.innerHTML = html; b.setAttribute("aria-label", label); });
+    }
+    function toggle() { if (current < 0) select(0); else if (player.paused) player.play().catch(() => {}); else player.pause(); }
+    function step(n) {
+      if (current < 0) return;
+      if (n < 0 && player.currentTime > 3) { player.currentTime = 0; return; }
+      const idx = current + n;
+      if (idx >= 0 && idx < list.length) select(idx);
+    }
+    function skip(sec) { if (Number.isFinite(player.duration)) player.currentTime = Math.min(player.duration, Math.max(0, player.currentTime + sec)); }
+
+    $("miniPlay").innerHTML = ICON.play; $("npPlay").innerHTML = ICON.play;
+    $("miniNext").innerHTML = ICON.next; $("npNext").innerHTML = ICON.next;
+    $("npPrev").innerHTML = ICON.prev; $("npBack").innerHTML = ICON.back; $("npFwd").innerHTML = ICON.fwd;
+    $("miniPlayer").addEventListener("click", () => $("nowPlaying").classList.add("is-open"));
+    $("miniPlay").addEventListener("click", (e) => { e.stopPropagation(); toggle(); });
+    $("miniNext").addEventListener("click", (e) => { e.stopPropagation(); step(1); });
+    $("npClose").addEventListener("click", () => $("nowPlaying").classList.remove("is-open"));
+    $("npPlay").addEventListener("click", toggle);
+    $("npPrev").addEventListener("click", () => step(-1));
+    $("npNext").addEventListener("click", () => step(1));
+    $("npBack").addEventListener("click", () => skip(-15));
+    $("npFwd").addEventListener("click", () => skip(15));
+    $("npSeek").addEventListener("input", () => { if (Number.isFinite(player.duration)) player.currentTime = $("npSeek").value / 1000 * player.duration; });
+    player.addEventListener("play", icons);
+    player.addEventListener("pause", icons);
+    player.addEventListener("timeupdate", () => {
+      $("npElapsed").textContent = fmt(player.currentTime);
+      $("npRemain").textContent = "-" + fmt(player.duration - player.currentTime);
+      $("npSeek").value = player.duration ? String(player.currentTime / player.duration * 1000) : "0";
+    });
+    player.addEventListener("ended", () => { if (current < list.length - 1) step(1); else icons(); });
+    player.addEventListener("error", () => { if (current >= 0) { list[current].error = true; setSub(list[current]); update(); } });
+
+    renderList();
+  </script>
 </body>
 </html>
