@@ -85,7 +85,8 @@
       { src: "261004-1.JPG", date: "2026-10-04", time: "07:44" },
       { src: "261004-2.JPG", date: "2026-10-04", time: "19:17" },
       { src: "261004-3.JPG", date: "2026-10-04", time: "19:17" },
-      { src: "261004-4.JPG", date: "2026-10-04", time: "19:17" }
+      { src: "261004-4.JPG", date: "2026-10-04", time: "19:17" },
+      { src: "261005.JPG", date: "2026-10-05", time: "16:55" }
     ];
 
     const body = document.getElementById("galleryBody");
@@ -120,7 +121,7 @@
         return;
       }
       // Newest date first; within the same date, latest time first.
-      const sorted = [...photos].sort((a, b) => `${b.date} ${b.time || ""}`.localeCompare(`${a.date} ${a.time || ""}`));
+      const sorted = [...photos].sort((a, b) => `${a.date} ${a.time || ""}`.localeCompare(`${b.date} ${b.time || ""}`));
       // The lightbox moves through all photos in this same order (newest first).
       const lightboxList = sorted.filter((photo) => photo.src).map((photo) => photo.src);
       const groups = new Map();
