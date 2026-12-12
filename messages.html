@@ -855,7 +855,7 @@ document.getElementById("backToCalendar").addEventListener("click", () => {
     photoLightbox.addEventListener("click", (event) => { if (event.target === photoLightbox) photoLightbox.close(); });
     photoLightbox.addEventListener("close", () => { lightboxImage.removeAttribute("src"); lightboxPhotos = []; currentPhotoIndex = 0; });
     renderCalendar();
-  // ===== Message capture =====
+ // ===== Message capture =====
 (function setupCapture() {
   const captureOpen = document.getElementById("captureOpen");
   const captureBar = document.getElementById("captureBar");
@@ -903,6 +903,25 @@ document.getElementById("backToCalendar").addEventListener("click", () => {
     updateCapture();
   }, true);
 
+  // The saved image is drawn by a different engine; freeze each bubble's line breaks so text never re-wraps.
+  function freezeLines(source, clone) {
+    const node = source.firstChild;
+    if (source.childNodes.length !== 1 || !node || node.nodeType !== 3) return;
+    const range = document.createRange(), str = node.data;
+    let out = "", lastTop = null;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if (ch === "\n") { out += "\n"; lastTop = null; continue; }
+      range.setStart(node, i); range.setEnd(node, i + 1);
+      const rects = range.getClientRects();
+      if (!rects.length) { if (!/\s/.test(ch)) out += ch; continue; }       // collapsed spaces have no box
+      const top = Math.round(rects[0].top);
+      if (lastTop !== null && top > lastTop + 2) out += "\n";                // a new line starts here
+      lastTop = top; out += ch;
+    }
+    clone.textContent = out; clone.style.whiteSpace = "pre";
+  }
+
   function downloadBlob(blob, name) {
     const url = URL.createObjectURL(blob), a = document.createElement("a");
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -922,7 +941,6 @@ document.getElementById("backToCalendar").addEventListener("click", () => {
     // Build a clean copy of the chosen messages (without the selection highlight).
     const stage = document.createElement("div"), sheet = document.createElement("div");
     stage.style.cssText = "position:fixed;left:-10000px;top:0;"; sheet.className = "capture-sheet";
-    const dateLine = chatMessages.querySelector(".chat-date"); if (dateLine) sheet.appendChild(dateLine.cloneNode(true));
     let lastBatch = null, content = null;
     picked.forEach((row) => {
       const batch = row.closest(".message-batch");
@@ -935,7 +953,10 @@ document.getElementById("backToCalendar").addEventListener("click", () => {
         if (name) box.appendChild(name.cloneNode(true));
         entry.appendChild(box); sheet.appendChild(entry); content = box;
       }
-      const copy = row.cloneNode(true); copy.classList.remove("capture-selected"); content.appendChild(copy);
+      const copy = row.cloneNode(true); copy.classList.remove("capture-selected");
+      const srcBubble = row.querySelector(".bubble"), dstBubble = copy.querySelector(".bubble");
+      if (srcBubble && dstBubble) freezeLines(srcBubble, dstBubble);
+      content.appendChild(copy);
     });
     stage.appendChild(sheet); document.body.appendChild(stage);
     try {
