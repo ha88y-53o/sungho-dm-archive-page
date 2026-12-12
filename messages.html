@@ -40,6 +40,7 @@
     .message-photo-button img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .message-photo-grid .message-photo-button:only-child { border-radius: 5px 16px 16px 16px; }
     .message-photo-grid .message-photo-button:last-child:nth-child(odd):not(:first-child) { border-bottom-right-radius: 16px; }
+    .message-photo-grid .message-photo-button:nth-last-child(2):nth-child(even) { border-bottom-right-radius: 16px; }
     .message-audio { display: flex; align-items: center; gap: 9px; width: min(100%, 250px); min-height: 48px; padding: 7px 10px; border: 1px solid #a7e8eb; border-radius: 5px 18px 18px 18px; background: #b8f0f2; }
     .message-audio-toggle { display: grid; flex: 0 0 32px; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: #20211f; cursor: pointer; font-size: 14px; }
     .message-audio-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
