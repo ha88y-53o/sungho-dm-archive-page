@@ -96,7 +96,9 @@
 .search-hit-item:hover { background: #faf8f6; }
 .search-hit-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .search-hit { animation: searchHit 1.8s ease; }
-@keyframes searchHit { 0%, 55% { box-shadow: 0 0 0 4px rgba(255, 213, 79, .6); } 100% { box-shadow: 0 0 0 4px rgba(255, 213, 79, 0); } }
+.calendar-day:disabled { color: #c4c4c4; cursor: default; }
+.calendar-day:disabled:hover { background: transparent; }
+    @keyframes searchHit { 0%, 55% { box-shadow: 0 0 0 4px rgba(255, 213, 79, .6); } 100% { box-shadow: 0 0 0 4px rgba(255, 213, 79, 0); } }
   </style>
 </head>
 <body>
@@ -727,6 +729,7 @@ document.getElementById("backToCalendar").addEventListener("click", () => {
 });
     function renderCalendar() {
       grid.replaceChildren();
+      const todayKey = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date()); // today in Korea, like "2026-12-12"
       document.getElementById("calendarTitle").textContent = monthFormat.format(new Date(year, month, 1));
       document.getElementById("previousMonth").disabled = year === 2026 && month === 9;
       const offset = new Date(year, month, 1).getDay(), count = new Date(year, month + 1, 0).getDate();
@@ -737,6 +740,7 @@ document.getElementById("backToCalendar").addEventListener("click", () => {
         button.type = "button"; button.className = "calendar-day"; button.textContent = day;
         button.setAttribute("aria-label", dateFormat.format(new Date(year, month, day)));
         if (messagesByDate[key]) button.classList.add("has-message");
+        else if (key >= todayKey) button.disabled = true;   // not passed yet and no messages: cannot be opened
         button.addEventListener("click", () => openDate(key)); grid.appendChild(button);
       }
     }
