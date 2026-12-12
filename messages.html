@@ -67,6 +67,15 @@
       .photo-lightbox { padding-right: 48px; padding-left: 48px; }
       .message-chat-body { padding-bottom: 76px; }
       .message-phone { width: min(100% - 36px, 340px); }
+.gift-item { position: relative; display: block; min-width: 0; }
+.gift-item.is-covered { min-width: 150px; min-height: 120px; }
+.gift-item.is-covered > :not(.gift-cover) { visibility: hidden; }
+.gift-item > .message-photo-grid, .gift-item > .message-audio { width: 100%; }
+.gift-cover { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; padding: 0; overflow: hidden; border: 3px solid #f6a3d0; border-radius: 5px 19px 19px 19px; background: #ed70b6; cursor: pointer; transition: opacity .4s ease; }
+.gift-cover::before { content: ""; position: absolute; inset: 50% 0 auto; height: 9px; transform: translateY(-50%); background: linear-gradient(#60dfd8, #38d4c6 55%, #31d7c3); }
+.gift-cover svg { position: relative; width: 46px; height: auto; }
+.gift-cover.is-open { opacity: 0; pointer-events: none; }
+.gift-cover:focus-visible { outline: 2px solid #20211f; outline-offset: 2px; }
     }
   </style>
 </head>
@@ -122,7 +131,7 @@
     // Untimed messages directly before a timestamped item belong to that item's group.
     const messagesByDate = {
       "2026-10-01": [
-        { text: "🚪 기다리고 있었어\n하고 싶은 말, 듣고 싶은 말 많이 들려줘🖤", time: "14:00" }, { text: "🚪 안녀엉", time: "15:22" }, { text: "지금 대친소 라이브 준비하고 있었어", time: "15:23" },
+        { text: "🚪 기다리고 있었어\n하고 싶은 말, 듣고 싶은 말 많이 들려줘🖤", time: "14:00" }, { text: "🚪 안녀엉", time: "15:22", function: "gift" }, { text: "지금 대친소 라이브 준비하고 있었어", time: "15:23" },
         { text: "오늘 헤메스 완전 맘에 들어", time: "15:24" }, { text: "곧 대친소 간다", time: "" }, { text: "많이 봐줭", time: "15:25" }, { text: "🚪 대친소 봤어?", time: "16:09" }, { text: "내 추구미는 이제부터 표범이야", time: "16:10" },
         { text: "오늘 엠카 무대 잘 나올 것 같아", time: "" }, { text: "기대 많이 해줘🖤", time: "16:12" }, { text: "와 이것도 글이 진짜 빠르게 올라가네", time: "" }, { text: "내가 좀 더 잘 적응해볼게", time: "16:21" },
         { text: "나 바보 아니야", time: "16:22" }, { text: "근데 바보여도 🚪한테 진심인 게 더 좋잖아", time: "16:23" }, { text: "무대 봤어?", time: "20:17" }, { text: "🚪 한테 잘 보이려고 노력했는데", time: "20:18" },
@@ -199,8 +208,8 @@
         { text: "인기가요 진짜 끝", time: "18:05" }, { text: "매점가요 하면서 밥을 너무 많이 먹었다..ㅋㅋㅋㅋㅋ", time: "" }, { text: "계속 먹기만 했어", time: "" },
         { text: "내가 왜 활동할 때 더 관리 힘들다고 했는지 알겠지", time: "18:06" }, { text: "진짜 맛있긴 했어 ㅋㅋㅋㅋㅋㅋ", time: "" }, { text: "밥 먹었어?", time: "18:07" },
         { text: "밥 먹기에는 아직 이르긴 하지", time: "" }, { text: "나는 이제 아무것도 안 먹으려구", time: "18:14" }, { text: "이제 진짜 그만 먹어야 될 거 같아", time: ""}, { text: "ㅋㅋㅋㅋㅋㅋㅋㅋ", time: "18:15" },
-        { text: "나 사진 셀렉하고 있는데, 이따 줄게", time: "" }, { text: "조금만 기다려줘어", time: "18:19" }, { type: "photos", photos: ["261004-2.JPG", "261004-3.JPG", "261004-4.JPG"], time: "" },
-        { text: "이건 너한테만 주는 거❤️", time: "19:17" }, { text: "나는 팬싸 준비하고 있어", time: "19:18" }, { text: "좀 이따 시작해", time: "" }, { text: "다녀올겡", time: "" },
+        { text: "나 사진 셀렉하고 있는데, 이따 줄게", time: "" }, { text: "조금만 기다려줘어", time: "18:19" }, { type: "photos", photos: ["261004-2.JPG", "261004-3.JPG", "261004-4.JPG"], time: "", function: "gift", group: "a" },
+        { text: "이건 너한테만 주는 거❤️", time: "19:17", function: "gift", group: "a" }, { text: "나는 팬싸 준비하고 있어", time: "19:18" }, { text: "좀 이따 시작해", time: "" }, { text: "다녀올겡", time: "" },
         { text: "밥 챙겨 먹구 있엉", time: "19:19" }, { text: "이 말 안 했더라구", time: "" }, { text: "사랑해", time: "19:22" }, { text: "내가 배워온 게 있어", time: "" },
         { text: "너 라고 안 해도 이름 부르면 알아서 잘 교정이 된대", time: "" }, { text: "한번 해볼게", time: "21:24" }, { text: "🚪는 오늘 뭐했어?", time: "21:25" },
         { text: "어때", time: "" }, { text: "는/은 이상하지 않아?", time: "21:26" }, { text: "알아써 너라고 안 할게", time: "" }, { text: "🚪한테 어색하게 갈까봐 그랬지", time: "21:27" },
@@ -543,6 +552,39 @@
     const monthFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long" });
     let year = 2026, month = 9, lightboxPhotos = [], currentPhotoIndex = 0;
     function dateKey(y, m, d) { return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`; }
+    // ===== Gift box: add  function: "gift"  to any message to hide it under a pink gift box =====
+// Add  group: "a"  (any name) to open several gifts together with one tap.
+const GIFT_BOW = '<svg viewBox="0 0 48 34" aria-hidden="true"><g fill="#38d4c6" stroke="#1fb5a8" stroke-width="1.2" stroke-linejoin="round"><path d="M24 17C18 4 4 3 4 12s12 11 20 5z"/><path d="M24 17c6-13 20-14 20-5S32 22 24 17z"/><path d="M22 18l-7 14 6-3 3 4zM26 18l7 14-6-3-3 4z"/></g><rect x="20" y="12" width="8" height="10" rx="3" fill="#21e5da" stroke="#1fb5a8" stroke-width="1.2"/></svg>';
+const openedGifts = new WeakSet();
+function openGift(cover) {
+  const box = cover.parentElement;
+  openedGifts.add(cover.giftItem);
+  box.classList.remove("is-covered"); cover.classList.add("is-open");
+  setTimeout(() => cover.remove(), 450);
+}
+const baseRenderMessageItem = renderMessageItem;
+renderMessageItem = function (item, content) {
+  if ((item.function !== "gift" && !item.gift) || openedGifts.has(item)) return baseRenderMessageItem(item, content);
+  const temp = document.createElement("div");
+  baseRenderMessageItem(item, temp);
+  const target = temp.querySelector(".bubble, .message-photo-grid, .message-audio");
+  if (target) {
+    const box = document.createElement("div"), cover = document.createElement("button");
+    box.className = "gift-item is-covered";
+    if (!target.matches(".bubble")) box.style.width = target.matches(".message-photo-grid") ? "min(100%, 240px)" : "min(100%, 250px)";
+    target.replaceWith(box); box.appendChild(target);
+    cover.type = "button"; cover.className = "gift-cover"; cover.innerHTML = GIFT_BOW;
+    cover.setAttribute("aria-label", "선물 상자, 눌러서 열기");
+    cover.giftItem = item; if (item.group) cover.dataset.group = item.group;
+    cover.addEventListener("click", () => {
+      // Open this gift, plus every other gift on screen with the same group name.
+      const covers = item.group ? [...document.querySelectorAll(".gift-cover")].filter((c) => c.dataset.group === String(item.group)) : [cover];
+      covers.forEach(openGift);
+    });
+    box.appendChild(cover);
+  }
+  while (temp.firstChild) content.appendChild(temp.firstChild);
+};
     function renderCalendar() {
       grid.replaceChildren();
       document.getElementById("calendarTitle").textContent = monthFormat.format(new Date(year, month, 1));
