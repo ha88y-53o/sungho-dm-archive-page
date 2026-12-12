@@ -553,9 +553,22 @@
     let year = 2026, month = 9, lightboxPhotos = [], currentPhotoIndex = 0;
     function dateKey(y, m, d) { return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`; }
     // ===== Gift box: add  function: "gift"  to any message to hide it under a pink gift box =====
-// Add  group: "a"  (any name) to open several gifts together with one tap.
+    // Add  group: "a"  (any name) to open several gifts together with one tap.
 const GIFT_BOW = '<svg viewBox="0 0 48 34" aria-hidden="true"><g fill="#38d4c6" stroke="#1fb5a8" stroke-width="1.2" stroke-linejoin="round"><path d="M24 17C18 4 4 3 4 12s12 11 20 5z"/><path d="M24 17c6-13 20-14 20-5S32 22 24 17z"/><path d="M22 18l-7 14 6-3 3 4zM26 18l7 14-6-3-3 4z"/></g><rect x="20" y="12" width="8" height="10" rx="3" fill="#21e5da" stroke="#1fb5a8" stroke-width="1.2"/></svg>';
-const openedGifts = new WeakSet();
+const giftStyle = document.createElement("style");
+giftStyle.textContent = `
+.gift-item { position: relative; display: block; min-width: 0; }
+.gift-item.is-covered { min-width: 150px; min-height: 120px; }
+.gift-item.is-covered > :not(.gift-cover) { visibility: hidden; }
+.gift-item > .message-photo-grid, .gift-item > .message-audio { width: 100%; }
+.gift-cover { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; padding: 0; overflow: hidden; border: 3px solid #f6a3d0; border-radius: 5px 19px 19px 19px; background: #ed70b6; cursor: pointer; transition: opacity .4s ease; }
+.gift-cover::before { content: ""; position: absolute; inset: 50% 0 auto; height: 9px; transform: translateY(-50%); background: linear-gradient(#60dfd8, #38d4c6 55%, #31d7c3); }
+.gift-cover svg { position: relative; width: 46px; height: auto; }
+.gift-cover.is-open { opacity: 0; pointer-events: none; }
+.gift-cover:focus-visible { outline: 2px solid #20211f; outline-offset: 2px; }
+`;
+document.head.appendChild(giftStyle);
+    const openedGifts = new WeakSet();
 function openGift(cover) {
   const box = cover.parentElement;
   openedGifts.add(cover.giftItem);
