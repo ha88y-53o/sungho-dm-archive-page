@@ -732,6 +732,7 @@ document.getElementById("backToCalendar").addEventListener("click", () => {
       const todayKey = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date()); // today in Korea, like "2026-12-12"
       document.getElementById("calendarTitle").textContent = monthFormat.format(new Date(year, month, 1));
       document.getElementById("previousMonth").disabled = year === 2026 && month === 9;
+      document.getElementById("nextMonth").disabled = dateKey(year, month, 1).slice(0, 7) >= new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date()).slice(0, 7);
       const offset = new Date(year, month, 1).getDay(), count = new Date(year, month + 1, 0).getDate();
       for (let cell = 0; cell < 42; cell += 1) {
         const day = cell - offset + 1;
