@@ -31,7 +31,11 @@
     .now-playing { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 8px 24px 22px; background: linear-gradient(#fbe8ea, #fff 60%); transform: translateY(100%); visibility: hidden; transition: transform .28s ease, visibility 0s .28s; }
     .now-playing.is-open { transform: none; visibility: visible; transition-delay: 0s; }
     .np-top { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; }
-    .np-top .np-close { justify-self: center; }
+    .np-top .np-close { justify-self: start; }
+    .np-goto { justify-self: center; display: inline-flex; align-items: center; height: 34px; padding: 0 16px; border-radius: 999px; background: rgba(250, 36, 60, .1); color: #fa243c; font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+    .np-goto:hover { background: rgba(250, 36, 60, .18); }
+    .np-goto:focus-visible { outline: 2px solid #fa243c; outline-offset: 2px; }
+    .np-goto[hidden] { display: none; }
     .np-top svg.stroke { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
     .np-art { width: 100%; max-width: 250px; aspect-ratio: 1; margin: 10px auto 18px; border-radius: 14px; display: grid; place-items: center; color: #fff; font-size: 64px; box-shadow: 0 10px 28px rgb(0 0 0 / 18%); }
     .np-title { margin: 0; font-size: 19px; font-weight: 700; }
@@ -72,8 +76,8 @@
 
             <section class="now-playing" id="nowPlaying" aria-label="재생 중">
               <div class="np-top">
-                <span></span>
                 <button class="icon-btn np-close" id="npClose" type="button" aria-label="닫기"><svg class="stroke" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+                <a class="np-goto" id="npGoto" href="messages.html">메시지로 이동</a>
                 <a class="icon-btn" id="npDownload" href="#" download aria-label="mp4로 저장" title="mp4로 저장"><svg class="stroke" viewBox="0 0 24 24"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 15v4h14v-4"/></svg></a>
               </div>
               <div class="np-art" id="npArt">♪</div>
@@ -165,6 +169,8 @@
         $("miniArt").style.background = $("npArt").style.background = artBg(current);
         // The download button always gives the mp4 version of this message.
         $("npDownload").href = t.mp4; $("npDownload").download = t.mp4.split("/").pop();
+                $("npGoto").hidden = !t.date;
+        $("npGoto").href = t.date ? `messages.html?date=${t.date}&media=${encodeURIComponent(t.src)}` : "messages.html";
       }
       icons();
     }
