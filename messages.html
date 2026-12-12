@@ -99,6 +99,20 @@
 .calendar-day:disabled { color: #c4c4c4; cursor: default; }
 .calendar-day:disabled:hover { background: transparent; }
     @keyframes searchHit { 0%, 55% { box-shadow: 0 0 0 4px rgba(255, 213, 79, .6); } 100% { box-shadow: 0 0 0 4px rgba(255, 213, 79, 0); } }
+  .capture-open { flex: 0 0 auto; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: #f0f0f0; color: #555; cursor: pointer; }
+.capture-open:hover { background: #e8e6e3; }
+.capture-open svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.capture-bar { position: absolute; right: 0; bottom: 0; left: 0; z-index: 3; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-top: 1px solid #eee; background: #fff; }
+.capture-bar[hidden] { display: none; }
+.capture-hint { flex: 1; min-width: 0; color: #777; font-size: 11px; text-align: center; }
+.capture-cancel, .capture-save { height: 34px; padding: 0 16px; border: 0; border-radius: 999px; font: inherit; font-size: 12px; cursor: pointer; }
+.capture-cancel { background: #f0f0f0; color: #555; }
+.capture-save { background: var(--ink); color: #fff; }
+.capture-save:disabled { opacity: .35; cursor: default; }
+.is-capturing .message-row { cursor: pointer; }
+.message-row.capture-selected { border-radius: 12px; background: rgba(255, 213, 79, .3); box-shadow: 0 0 0 4px rgba(255, 213, 79, .3); }
+.capture-sheet { width: 340px; padding: 18px 16px 20px; background: #fff; color: var(--ink); font-family: var(--sans); }
+.capture-sheet .chat-date { margin: 0 2px 10px; }
   </style>
 </head>
 <body>
@@ -146,7 +160,12 @@
               <button class="photo-lightbox-nav photo-lightbox-next" id="nextPhoto" type="button" aria-label="다음 사진">›</button>
               <span class="photo-lightbox-count" id="photoCount" aria-live="polite"></span>
             </dialog>
-            <div class="chat-compose" aria-hidden="true"><span>메시지 입력</span></div>
+            <div class="chat-compose"><span aria-hidden="true">메시지 입력</span><button class="capture-open" id="captureOpen" type="button" aria-label="메시지 캡처" title="메시지 캡처"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.2-2h5.6L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg></button></div>
+            <div class="capture-bar" id="captureBar" hidden>
+  <button class="capture-cancel" id="captureCancel" type="button">취소</button>
+  <span class="capture-hint" id="captureHint" aria-live="polite"></span>
+  <button class="capture-save" id="captureSave" type="button" disabled>저장</button>
+</div>
           </section>
           <section class="search-result-view" id="searchResultView" aria-label="검색 결과">
             <div class="chat-topbar message-chat-topbar search-topbar">
@@ -162,6 +181,7 @@
     </div>
   </main>
   <footer class="site-footer"><span>@ha88y_53o</span><a href="index.html">홈으로 ↗</a></footer>
+  <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.13/dist/html-to-image.js"></script>
   <script>
     // Untimed messages directly before a timestamped item belong to that item's group.
     const messagesByDate = {
@@ -835,6 +855,108 @@ document.getElementById("backToCalendar").addEventListener("click", () => {
     photoLightbox.addEventListener("click", (event) => { if (event.target === photoLightbox) photoLightbox.close(); });
     photoLightbox.addEventListener("close", () => { lightboxImage.removeAttribute("src"); lightboxPhotos = []; currentPhotoIndex = 0; });
     renderCalendar();
+  // ===== Message capture =====
+(function setupCapture() {
+  const captureOpen = document.getElementById("captureOpen");
+  const captureBar = document.getElementById("captureBar");
+  const captureHint = document.getElementById("captureHint");
+  const captureSave = document.getElementById("captureSave");
+  const captureCancel = document.getElementById("captureCancel");
+  if (!captureOpen || !captureBar || !captureHint || !captureSave || !captureCancel) {
+    console.warn("캡처 기능: captureOpen / captureBar / captureHint / captureSave / captureCancel 중 빠진 HTML이 있어요.");
+    return;                                  // the calendar keeps working even if something is missing
+  }
+  let capturing = false, capStart = -1, capEnd = -1, capBusy = false, readyFile = null;
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  const captureRows = () => [...chatMessages.querySelectorAll(".message-row")];
+  const isContentRow = (row) => !!row.querySelector(".bubble, .message-photo-grid, .message-audio, .gift-item");
+  function captureRange() {
+    if (capStart < 0) return [-1, -1];
+    return capEnd < 0 ? [capStart, capStart] : [Math.min(capStart, capEnd), Math.max(capStart, capEnd)];
+  }
+  function updateCapture() {
+    readyFile = null; captureSave.textContent = "저장";
+    const rows = captureRows(), [lo, hi] = captureRange();
+    rows.forEach((row, i) => row.classList.toggle("capture-selected", lo >= 0 && i >= lo && i <= hi));
+    const count = lo < 0 ? 0 : rows.slice(lo, hi + 1).filter(isContentRow).length;
+    captureHint.textContent = capStart < 0 ? "시작 메시지를 눌러 주세요" : capEnd < 0 ? "끝 메시지를 눌러 주세요 (1개만 저장하려면 저장)" : `${count}개 선택됨`;
+    captureSave.disabled = capStart < 0 || capBusy;
+  }
+  function startCapture() {
+    capturing = true; capStart = -1; capEnd = -1;
+    chatMessages.classList.add("is-capturing"); captureBar.hidden = false; updateCapture();
+  }
+  function exitCapture() {
+    readyFile = null; captureSave.textContent = "저장";
+    capturing = false; capStart = -1; capEnd = -1; capBusy = false;
+    chatMessages.classList.remove("is-capturing"); captureBar.hidden = true;
+    captureRows().forEach((row) => row.classList.remove("capture-selected"));
+  }
+  // While selecting, taps pick messages instead of opening photos, playing audio or opening gifts.
+  chatMessages.addEventListener("click", (e) => {
+    if (!capturing) return;
+    const row = e.target.closest(".message-row"); if (!row) return;
+    e.preventDefault(); e.stopPropagation();
+    const i = captureRows().indexOf(row);
+    if (capStart < 0 || capEnd >= 0) { capStart = i; capEnd = -1; } else { capEnd = i; }
+    updateCapture();
+  }, true);
+
+  function downloadBlob(blob, name) {
+    const url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  async function saveCapture() {
+    if (readyFile) {                                   // iPhone, 2nd tap: the share sheet must start from a fresh tap
+      const file = readyFile;
+      try { await navigator.share({ files: [file] }); exitCapture(); }
+      catch (err) { if (err.name !== "AbortError") { downloadBlob(file, file.name); exitCapture(); } }
+      return;
+    }
+    if (capBusy || capStart < 0) return;
+    if (typeof htmlToImage === "undefined") { captureHint.textContent = "캡처 도구를 불러오지 못했어요"; return; }
+    capBusy = true; captureSave.disabled = true; captureHint.textContent = "이미지를 만드는 중…";
+    const [lo, hi] = captureRange(), picked = captureRows().slice(lo, hi + 1);
+    // Build a clean copy of the chosen messages (without the selection highlight).
+    const stage = document.createElement("div"), sheet = document.createElement("div");
+    stage.style.cssText = "position:fixed;left:-10000px;top:0;"; sheet.className = "capture-sheet";
+    const dateLine = chatMessages.querySelector(".chat-date"); if (dateLine) sheet.appendChild(dateLine.cloneNode(true));
+    let lastBatch = null, content = null;
+    picked.forEach((row) => {
+      const batch = row.closest(".message-batch");
+      if (batch !== lastBatch) {
+        lastBatch = batch;
+        const entry = document.createElement("div"), box = document.createElement("div");
+        entry.className = "message-batch"; box.className = "message-batch-content";
+        const avatar = batch.querySelector(".message-avatar"), name = batch.querySelector(".sender-name");
+        if (avatar) entry.appendChild(avatar.cloneNode(true));
+        if (name) box.appendChild(name.cloneNode(true));
+        entry.appendChild(box); sheet.appendChild(entry); content = box;
+      }
+      const copy = row.cloneNode(true); copy.classList.remove("capture-selected"); content.appendChild(copy);
+    });
+    stage.appendChild(sheet); document.body.appendChild(stage);
+    try {
+      const options = { pixelRatio: 2, backgroundColor: "#ffffff" };
+      let blob = await htmlToImage.toBlob(sheet, options);
+      if (/^((?!chrome|android).)*safari/i.test(navigator.userAgent)) blob = await htmlToImage.toBlob(sheet, options); // Safari draws images on the 2nd try
+      const name = `message-capture-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-")}.png`;
+      const file = new File([blob], name, { type: "image/png" });
+      if (isIOS && navigator.canShare && navigator.canShare({ files: [file] })) {
+        readyFile = file; capBusy = false; captureSave.disabled = false;       // iPhone: wait for one more tap, then open the share sheet
+        captureSave.textContent = "사진에 저장"; captureHint.textContent = "이미지가 준비됐어요. 버튼을 눌러 주세요";
+      } else { downloadBlob(blob, name); exitCapture(); }                        // Android / computer: download
+    } catch (err) {
+      console.error(err); capBusy = false; captureHint.textContent = "저장하지 못했어요. 다시 시도해 주세요."; captureSave.disabled = false;
+    } finally { stage.remove(); }
+  }
+  captureOpen.addEventListener("click", () => { if (capturing) exitCapture(); else startCapture(); });
+  captureCancel.addEventListener("click", exitCapture);
+  captureSave.addEventListener("click", saveCapture);
+  document.getElementById("backToCalendar").addEventListener("click", exitCapture);
+})();
   </script>
 </body>
 </html>
