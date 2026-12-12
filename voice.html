@@ -83,9 +83,9 @@
               <div class="np-times"><span id="npElapsed">0:00</span><span id="npRemain">-0:00</span></div>
               <div class="np-controls">
                 <button class="icon-btn" id="npPrev" type="button" aria-label="이전 곡"></button>
-                <button class="icon-btn" id="npBack" type="button" aria-label="15초 뒤로"></button>
+                <button class="icon-btn" id="npBack" type="button" aria-label="5초 뒤로"></button>
                 <button class="icon-btn np-play" id="npPlay" type="button" aria-label="재생"></button>
-                <button class="icon-btn" id="npFwd" type="button" aria-label="15초 앞으로"></button>
+                <button class="icon-btn" id="npFwd" type="button" aria-label="5초 앞으로"></button>
                 <button class="icon-btn" id="npNext" type="button" aria-label="다음 곡"></button>
               </div>
             </section>
@@ -124,9 +124,9 @@
       pause: '<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>',
       prev: '<svg viewBox="0 0 24 24"><path d="M18 5v14l-9-7zM5.5 5H8v14H5.5z"/></svg>',
       next: '<svg viewBox="0 0 24 24"><path d="M6 5v14l9-7zM16 5h2.5v14H16z"/></svg>',
-      back: '<svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><text x="12" y="16" font-size="7" text-anchor="middle" font-weight="700">15</text></svg>',
-      fwd: '<svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><text x="12" y="16" font-size="7" text-anchor="middle" font-weight="700">15</text></svg>'
-    };
+      back: '<svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><text x="12" y="16" font-size="8" text-anchor="middle" font-weight="700">5</text></svg>',
+      fwd: '<svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><text x="12" y="16" font-size="8" text-anchor="middle" font-weight="700">5</text></svg>'
+      };
     let current = -1;
 
     function fmt(s) { if (!Number.isFinite(s)) return "0:00"; const v = Math.max(0, Math.floor(s)); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}`; }
@@ -191,8 +191,8 @@
     $("npPlay").addEventListener("click", toggle);
     $("npPrev").addEventListener("click", () => step(-1));
     $("npNext").addEventListener("click", () => step(1));
-    $("npBack").addEventListener("click", () => skip(-15));
-    $("npFwd").addEventListener("click", () => skip(15));
+    $("npBack").addEventListener("click", () => skip(-5));
+    $("npFwd").addEventListener("click", () => skip(5));
     $("npSeek").addEventListener("input", () => { if (Number.isFinite(player.duration)) player.currentTime = $("npSeek").value / 1000 * player.duration; });
     player.addEventListener("play", icons);
     player.addEventListener("pause", icons);
