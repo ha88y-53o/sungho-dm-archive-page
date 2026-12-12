@@ -64,25 +64,10 @@
           </div>
           <dialog class="photo-lightbox" id="photoLightbox" aria-label="사진 크게 보기">
             <div class="photo-lightbox-actions">
-              <a class="photo-lightbox-icon" id="photoDownload" href="#" download aria-label="사진 저장" title="사진 저장"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 15v4h14v-4"/></svg></a>
-              // ===== Open a message from a link (messages.html?date=2026-10-01&media=261001-1.JPG) =====
-(function openFromLink() {
-  const params = new URLSearchParams(location.search), date = params.get("date"), media = params.get("media");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) return;
-  year = Number(date.slice(0, 4)); month = Number(date.slice(5, 7)) - 1; renderCalendar();   // so ‹ goes back to that month
-  openDate(date);
-  if (!media) return;
-  const go = () => {
-    const found = [...chatMessages.querySelectorAll("img[src], audio[src]")].find((el) => el.getAttribute("src") === media);
-    const row = found && found.closest(".message-row"); if (!row) return;
-    const box = chatMessages.getBoundingClientRect(), at = row.getBoundingClientRect();
-    chatMessages.scrollTop += at.top - box.top - box.height / 2 + at.height / 2;
-    (found.closest(".message-photo-button, .message-audio") || row).classList.add("link-hit");
-  };
-  go(); window.addEventListener("load", go);
-})();
-              <button class="photo-lightbox-icon" id="closePhotoLightbox" type="button" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-            </div>
+  <a class="photo-lightbox-icon" id="photoDownload" href="#" download aria-label="사진 저장" title="사진 저장"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 15v4h14v-4"/></svg></a>
+  <a class="photo-lightbox-goto" id="photoGoto" href="messages.html">메시지로 이동</a>
+  <button class="photo-lightbox-icon" id="closePhotoLightbox" type="button" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+</div>
             <button class="photo-lightbox-nav photo-lightbox-prev" id="previousPhoto" type="button" aria-label="이전 사진">‹</button>
             <img id="lightboxImage" alt="확대된 사진">
             <button class="photo-lightbox-nav photo-lightbox-next" id="nextPhoto" type="button" aria-label="다음 사진">›</button>
@@ -159,7 +144,6 @@
       { src: "261211.JPG", date: "2026-12-11", time: "00:15" }
     ];
 
-    const photoInfo = new Map(photos.map((p) => [p.src, p]));
     const body = document.getElementById("galleryBody");
     const photoLightbox = document.getElementById("photoLightbox");
     const lightboxImage = document.getElementById("lightboxImage");
@@ -178,9 +162,12 @@
       const src = lightboxPhotos[currentPhotoIndex]; if (!src) return;
       lightboxImage.src = src; lightboxImage.alt = `확대된 사진 ${currentPhotoIndex + 1} / ${lightboxPhotos.length}`;
       photoDownload.href = src; photoDownload.download = src.split("/").pop();
-            const info = photoInfo.get(src), goto = document.getElementById("photoGoto");
-      goto.hidden = !(info && info.date);
-      goto.href = info && info.date ? `messages.html?date=${info.date}&media=${encodeURIComponent(src)}` : "messages.html";
+                  const goto = document.getElementById("photoGoto");
+      if (goto) {
+        const info = photos.find((p) => p.src === src);
+        goto.hidden = !(info && info.date);
+        goto.href = info && info.date ? `messages.html?date=${info.date}&media=${encodeURIComponent(src)}` : "messages.html";
+      }
       photoCount.textContent = `${currentPhotoIndex + 1} / ${lightboxPhotos.length}`;
       previousPhotoButton.disabled = currentPhotoIndex === 0; nextPhotoButton.disabled = currentPhotoIndex === lightboxPhotos.length - 1;
     }
