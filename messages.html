@@ -77,6 +77,25 @@
 .gift-cover.is-open { opacity: 0; pointer-events: none; }
 .gift-cover:focus-visible { outline: 2px solid #20211f; outline-offset: 2px; }
     }
+    .message-search { position: relative; flex: 0 0 auto; margin-top: 10px; }
+.message-search-input { display: block; width: 100%; height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: #f0f0f0; color: var(--ink); font: inherit; font-size: 11px; -webkit-appearance: none; appearance: none; }
+.message-search-input::placeholder { color: #aaa; opacity: 1; }
+.message-search-input::-webkit-search-cancel-button { display: none; }
+.message-search-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.message-search-hint { position: absolute; right: 0; bottom: calc(100% + 4px); left: 0; margin: 0; padding: 2px 6px; background: rgba(255, 255, 255, .94); color: #c27a70; font-size: 11px; text-align: center; }
+.message-search-hint:empty { display: none; }
+.search-result-view { position: absolute; inset: 0; display: none; flex-direction: column; background: #fff; }
+.search-result-view.is-visible { display: flex; }
+.search-topbar .chat-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-clear { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #555; cursor: pointer; font-size: 16px; line-height: 1; }
+.search-clear:hover { background: #f3f1ee; }
+.search-count { margin: 0; padding: 10px 17px 4px; color: #999; font-size: 9px; }
+.message-chat-body.search-body { padding-bottom: 18px; }
+.search-hit-item { cursor: pointer; border-radius: 14px; }
+.search-hit-item:hover { background: #faf8f6; }
+.search-hit-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.search-hit { animation: searchHit 1.8s ease; }
+@keyframes searchHit { 0%, 55% { box-shadow: 0 0 0 4px rgba(255, 213, 79, .6); } 100% { box-shadow: 0 0 0 4px rgba(255, 213, 79, 0); } }
   </style>
 </head>
 <body>
@@ -101,6 +120,10 @@
             </div>
             <div class="calendar-weekdays" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
             <div class="calendar-grid" id="calendarGrid"></div>
+            <div class="message-search">
+              <input class="message-search-input" id="messageSearch" type="search" placeholder="메시지 검색" aria-label="메시지 검색" autocomplete="off" enterkeyhint="search">
+              <p class="message-search-hint" id="searchHint" role="status"></p>
+            </div>
           </div>
           <section class="date-chat-view" id="dateChatView" aria-label="선택한 날짜의 대화" aria-live="polite">
             <div class="chat-topbar message-chat-topbar">
@@ -121,6 +144,15 @@
               <span class="photo-lightbox-count" id="photoCount" aria-live="polite"></span>
             </dialog>
             <div class="chat-compose" aria-hidden="true"><span>메시지 입력</span></div>
+          </section>
+          <section class="search-result-view" id="searchResultView" aria-label="검색 결과">
+            <div class="chat-topbar message-chat-topbar search-topbar">
+              <button class="chat-back" id="searchBack" type="button" aria-label="달력으로 돌아가기">‹</button>
+              <span class="chat-name" id="searchTerm"></span>
+              <button class="search-clear" id="searchClear" type="button" aria-label="검색 지우기">✕</button>
+            </div>
+            <p class="search-count" id="searchCount"></p>
+            <div class="chat-messages message-chat-body search-body" id="searchResults"></div>
           </section>
         </section>
       </div>
@@ -598,6 +630,100 @@ renderMessageItem = function (item, content) {
   }
   while (temp.firstChild) content.appendChild(temp.firstChild);
 };
+    // ===== Message search (put this just above renderCalendar(); and below the gift-box code) =====
+const searchInput = document.getElementById("messageSearch");
+const searchHint = document.getElementById("searchHint");
+const searchResultView = document.getElementById("searchResultView");
+const searchResults = document.getElementById("searchResults");
+const PLACEHOLDER_TEXT = "메시지를 입력해 주세요"; // the filler text in the October days is not searched
+let cameFromSearch = false, savedSearchScroll = 0;
+
+// Remember which element each message was drawn as, so a result can jump to it in the chat.
+const elementOfItem = new WeakMap();
+const renderItemBeforeTracking = renderMessageItem;
+renderMessageItem = function (item, content) {
+  const before = content.lastElementChild;
+  renderItemBeforeTracking(item, content);
+  const first = before ? before.nextElementSibling : content.firstElementChild;
+  if (first) elementOfItem.set(item, first);
+};
+
+const normalizeText = (text) => text.normalize("NFC").replace(/\uFE0F/g, "").toLowerCase();
+const formatResultDate = (key) => key.split("-").join(".") + ".";
+// At least 2 characters, or a single emoji.
+function isValidQuery(q) {
+  const text = q.trim();
+  if (!text) return false;
+  const length = typeof Intl.Segmenter === "function" ? [...new Intl.Segmenter("ko", { granularity: "grapheme" }).segment(text)].length : Array.from(text).length;
+  return length >= 2 || /\p{Extended_Pictographic}/u.test(text);
+}
+// Gift messages that are still closed are not searched, so the surprise is not revealed.
+function isLockedGift(item) {
+  return (item.function === "gift" || item.gift) && !(typeof openedGifts !== "undefined" && openedGifts.has(item));
+}
+function showSearchHint(text) { searchHint.textContent = text; }
+
+function runSearch() {
+  const q = searchInput.value.trim();
+  if (!isValidQuery(q)) { showSearchHint("두 글자 이상 또는 이모티콘 하나를 입력해 주세요."); return; }
+  showSearchHint("");
+  const needle = normalizeText(q), hits = [];
+  Object.keys(messagesByDate).sort().forEach((key) => {            // oldest date first
+    (messagesByDate[key] || []).forEach((item) => {
+      if (!item.text || item.text === PLACEHOLDER_TEXT || isLockedGift(item)) return;
+      if (normalizeText(item.text).includes(needle)) hits.push({ key, item });
+    });
+  });
+  document.getElementById("searchTerm").textContent = q;
+  document.getElementById("searchCount").textContent = `메시지(${hits.length})`;
+  searchResults.replaceChildren();
+  if (!hits.length) { const empty = document.createElement("p"); empty.className = "message-empty"; empty.textContent = "일치하는 메시지가 없어요."; searchResults.appendChild(empty); }
+  hits.forEach(({ key, item }) => {
+    const entry = document.createElement("div"), avatar = document.createElement("img"), content = document.createElement("div"), sender = document.createElement("span"), temp = document.createElement("div");
+    entry.className = "message-batch search-hit-item"; entry.tabIndex = 0; entry.setAttribute("role", "button");
+    avatar.className = "message-avatar"; avatar.src = "IMG_8203.jpeg"; avatar.alt = "";
+    content.className = "message-batch-content"; sender.className = "sender-name"; sender.textContent = "박성호"; content.appendChild(sender);
+    renderMessageItem(item, temp);                                   // same bubble as the chat
+    const row = temp.querySelector(".message-row");
+    let stamp = row.querySelector("time");
+    if (!stamp) { stamp = document.createElement("time"); row.appendChild(stamp); }
+    stamp.textContent = formatResultDate(key); stamp.dateTime = key;   // date instead of time
+    content.appendChild(row); entry.append(avatar, content);
+    entry.setAttribute("aria-label", `${formatResultDate(key)} 메시지로 이동`);
+    entry.addEventListener("click", () => openFromSearch(key, item));
+    entry.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openFromSearch(key, item); } });
+    searchResults.appendChild(entry);
+  });
+  calendar.classList.add("is-hidden"); searchResultView.classList.add("is-visible");
+  searchResults.scrollTop = 0; searchInput.blur();
+}
+function openFromSearch(key, item) {
+  cameFromSearch = true; savedSearchScroll = searchResults.scrollTop;
+  searchResultView.classList.remove("is-visible");
+  openDate(key);                                                     // the real chat screen of that day
+  const el = elementOfItem.get(item);
+  if (el) {
+    chatMessages.scrollTop = Math.max(0, el.offsetTop - chatMessages.clientHeight / 2 + el.offsetHeight / 2);
+    const mark = el.querySelector(".bubble, .gift-item") || el;
+    mark.classList.remove("search-hit"); void mark.offsetWidth; mark.classList.add("search-hit");
+  }
+}
+function closeSearch(clearText) {
+  cameFromSearch = false;
+  searchResultView.classList.remove("is-visible"); calendar.classList.remove("is-hidden");
+  if (clearText) { searchInput.value = ""; showSearchHint(""); }
+}
+searchInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); runSearch(); } });
+searchInput.addEventListener("input", () => showSearchHint(""));
+document.getElementById("searchBack").addEventListener("click", () => closeSearch(false));
+document.getElementById("searchClear").addEventListener("click", () => closeSearch(true));
+// Back from a chat that was opened from the results returns to the results.
+document.getElementById("backToCalendar").addEventListener("click", () => {
+  if (!cameFromSearch) return;
+  cameFromSearch = false;
+  calendar.classList.add("is-hidden"); searchResultView.classList.add("is-visible");
+  searchResults.scrollTop = savedSearchScroll;
+});
     function renderCalendar() {
       grid.replaceChildren();
       document.getElementById("calendarTitle").textContent = monthFormat.format(new Date(year, month, 1));
