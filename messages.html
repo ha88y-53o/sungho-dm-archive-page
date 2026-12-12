@@ -922,10 +922,11 @@ document.getElementById("backToCalendar").addEventListener("click", () => {
     clone.textContent = out; clone.style.whiteSpace = "pre";
   }
 
-  function downloadBlob(blob, name) {
-    const url = URL.createObjectURL(blob), a = document.createElement("a");
-    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    function downloadBlob(blob, name) {
+    const png = new Blob([blob], { type: "image/png" });                 // always a PNG, with a .png name
+    const url = URL.createObjectURL(png), a = document.createElement("a");
+    a.href = url; a.download = name; a.style.display = "none"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
   async function saveCapture() {
     if (readyFile) {                                   // iPhone, 2nd tap: the share sheet must start from a fresh tap
@@ -960,7 +961,7 @@ document.getElementById("backToCalendar").addEventListener("click", () => {
     });
     stage.appendChild(sheet); document.body.appendChild(stage);
     try {
-      const options = { pixelRatio: 2, backgroundColor: "#ffffff" };
+            const options = { pixelRatio: 2, backgroundColor: "#ffffff", skipFonts: true };   // the bubble line breaks are frozen, so web fonts need not be embedded
       let blob = await htmlToImage.toBlob(sheet, options);
       if (/^((?!chrome|android).)*safari/i.test(navigator.userAgent)) blob = await htmlToImage.toBlob(sheet, options); // Safari draws images on the 2nd try
       const name = `message-capture-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-")}.png`;
