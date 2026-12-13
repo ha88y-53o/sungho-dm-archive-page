@@ -115,6 +115,15 @@
 .capture-sheet .chat-date { margin: 0 2px 10px; }
   .link-hit { outline: 3px solid transparent; outline-offset: -3px; animation: linkHit 2s ease; }
 @keyframes linkHit { 0%, 55% { outline-color: rgba(255, 213, 79, .95); } 100% { outline-color: rgba(255, 213, 79, 0); } }
+  .nickname-open { margin-left: auto; padding: 0 4px; border: 0; background: transparent; color: #555; font-family: inherit; font-size: 23px; letter-spacing: 2px; line-height: 1; cursor: pointer; }
+.nickname-panel { position: absolute; top: 56px; right: 12px; z-index: 5; width: 268px; padding: 14px; border: 1px solid #e9e8e5; border-radius: 18px; background: #fff; box-shadow: 0 10px 28px rgba(0, 0, 0, .14); }
+.nickname-panel[hidden] { display: none; }
+.nickname-row { display: flex; gap: 8px; }
+.nickname-input { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: #f0f0f0; color: var(--ink); font: inherit; font-size: 16px; }
+.nickname-input::placeholder { color: #aaa; }
+.nickname-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nickname-save { flex: 0 0 auto; height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+.nickname-note { margin: 9px 4px 0; color: #999; font-size: 10px; line-height: 1.5; }
   </style>
 </head>
 <body>
@@ -149,8 +158,16 @@
               <button class="chat-back" id="backToCalendar" type="button" aria-label="달력으로 돌아가기">‹</button>
               <img class="chat-avatar" src="IMG_8203.jpeg" alt="">
               <span class="chat-name">박성호</span>
-              <span class="message-chat-date" id="chatDate"></span>
+              <span class="message-chat-date" id="chatDate" hidden></span>
+<button class="chat-menu nickname-open" id="nicknameOpen" type="button" aria-label="닉네임 설정" aria-haspopup="true" aria-expanded="false">···</button>
             </div>
+            <div class="nickname-panel" id="nicknamePanel" role="dialog" aria-label="닉네임 설정" hidden>
+  <div class="nickname-row">
+    <input class="nickname-input" id="nicknameInput" type="text" placeholder="닉네임 입력" aria-label="닉네임" autocomplete="off">
+    <button class="nickname-save" id="nicknameSave" type="button">저장</button>
+  </div>
+  <p class="nickname-note">닉네임 미설정 시 기본 닉네임 🚪이 적용됩니다.</p>
+</div>
             <div class="chat-messages message-chat-body" id="chatMessages"></div>
             <dialog class="photo-lightbox" id="photoLightbox" aria-label="사진 크게 보기">
               <div class="photo-lightbox-actions">
@@ -696,7 +713,7 @@ function runSearch() {
   Object.keys(messagesByDate).sort().forEach((key) => {            // oldest date first
     (messagesByDate[key] || []).forEach((item) => {
       if (!item.text || item.text === PLACEHOLDER_TEXT || isLockedGift(item)) return;
-      if (normalizeText(item.text).includes(needle)) hits.push({ key, item });
+      if (normalizeText(window.withNickname ? window.withNickname(item.text) : item.text).includes(needle)) hits.push({ key, item });
     });
   });
   document.getElementById("searchTerm").textContent = q;
@@ -996,6 +1013,49 @@ document.getElementById("backToCalendar").addEventListener("click", () => {
   captureCancel.addEventListener("click", exitCapture);
   captureSave.addEventListener("click", saveCapture);
   document.getElementById("backToCalendar").addEventListener("click", exitCapture);
+})();
+    // ===== Nickname: every 🚪 in the messages is shown as the nickname the visitor chose =====
+(function setupNickname() {
+  const DEFAULT_NICK = "🚪", STORAGE_KEY = "dmNickname";
+  const openBtn = document.getElementById("nicknameOpen"), panel = document.getElementById("nicknamePanel");
+  const input = document.getElementById("nicknameInput"), saveBtn = document.getElementById("nicknameSave");
+  if (!openBtn || !panel || !input || !saveBtn) {
+    console.warn("닉네임 기능: nicknameOpen / nicknamePanel / nicknameInput / nicknameSave 중 빠진 HTML이 있어요.");
+    return;                                  // the calendar keeps working even if something is missing
+  }
+  let nick = DEFAULT_NICK;
+  try { nick = localStorage.getItem(STORAGE_KEY) || DEFAULT_NICK; } catch (e) {}
+
+  const show = (raw) => raw.split(DEFAULT_NICK).join(nick);
+  window.withNickname = show;                // used by the search (optional step)
+  function refresh() {                       // change the bubbles that are already on the screen
+    document.querySelectorAll(".bubble[data-raw]").forEach((b) => { b.textContent = show(b.dataset.raw); });
+  }
+  // Every new bubble that contains 🚪 remembers its original text, then shows the nickname.
+  const renderBeforeNickname = renderMessageItem;
+  renderMessageItem = function (item, content) {
+    const before = content.lastElementChild;
+    renderBeforeNickname(item, content);
+    for (let el = before ? before.nextElementSibling : content.firstElementChild; el; el = el.nextElementSibling) {
+      el.querySelectorAll(".bubble").forEach((b) => {
+        if (!b.textContent.includes(DEFAULT_NICK)) return;
+        b.dataset.raw = b.textContent; b.textContent = show(b.dataset.raw);
+      });
+    }
+  };
+
+  function openPanel() { input.value = nick === DEFAULT_NICK ? "" : nick; panel.hidden = false; openBtn.setAttribute("aria-expanded", "true"); input.focus(); }
+  function closePanel() { panel.hidden = true; openBtn.setAttribute("aria-expanded", "false"); }
+  function saveNick() {
+    nick = input.value.trim() || DEFAULT_NICK;   // empty = default
+    try { localStorage.setItem(STORAGE_KEY, nick); } catch (e) {}
+    refresh(); closePanel();
+  }
+  openBtn.addEventListener("click", (e) => { e.stopPropagation(); if (panel.hidden) openPanel(); else closePanel(); });
+  saveBtn.addEventListener("click", saveNick);
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); saveNick(); } else if (e.key === "Escape") closePanel(); });
+  document.addEventListener("click", (e) => { if (!panel.hidden && !panel.contains(e.target)) closePanel(); });
+  document.getElementById("backToCalendar").addEventListener("click", closePanel);
 })();
   </script>
 </body>
