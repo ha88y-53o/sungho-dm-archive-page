@@ -643,7 +643,7 @@
         { text: "이틀 뒤면 진짜 크리스마스야", time: "15:57" }, { text: "크리스마스는 가요대전이지", time: "" }, { text: "매년 크리스마스마다 무대 보여줄 수 있어서 좋다", time: "15:58" }, { text: "근데 이번 겨울은 진짜 춥지가 않네", time: "" },
         { text: "기분이 이상해", time: "" }, { text: "며칠 전엔 엄청 추웠는데", time: "15:59" }, { text: "오늘은 또 괜찮고..", time: "16:00" }, { text: "얼마 전에 듄 봤는데", time: "" }, { text: "지구가 듄이 되는 건 아니겠지..", time: "16:01" },
         { text: "그럼 난 폴이었으면 좋겠다", time: "" }, { text: "아 그럼 안 좋은건가", time: "" }, { text: "본 사람들은 무슨 말인지 알 거야", time: "" }, { text: "ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ", time: "" }, { text: "나 듄 시리즈 진짜 좋아하거든", time: "16:02" },
-        { text: "스포는 그만할게", time: "" }, { text: "둠스데이는 아직 못 봤어", time: "" }, { text: "볼 수 있을지도 모르겠넹", time: "" }, { text: "이번에 못보면 나중에 ott로 봐야지", time: "16:03" }, { text: "태산이가 진짜 재밌다 그랬는데", time: "" },
+        { text: "스포는 그만할게", time: "" }, { text: "둠스데이는 아직 못 봤어", time: "" }, { text: "볼 수 있을지도 모르겠넹", time: "" }, { text: "이번에 못 보면 나중에 ott로 봐야지", time: "16:03" }, { text: "태산이가 진짜 재밌다 그랬는데", time: "" },
         { text: "난 듄이 더 좋아서 듄을 선택했어", time: "16:04" }, { text: "듄 3보고 지금 한동안 그 세계관에서 헤어나오질 못 하고 있어...", time: "16:05" }, { text: "원작도 궁금하긴 한데", time: "" }, { text: "소설은 너무 방대해서 엄두가 안 나네 ㅋㅋㅋㅋㅋㅋ", time: "16:06" }]  
     };
     const excludedOctoberDays = [14, 21, 23, 27];
@@ -664,7 +664,10 @@
     const nextPhotoButton = document.getElementById("nextPhoto");
     const dateFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
     const monthFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long" });
-    let year = 2026, month = 9, lightboxPhotos = [], currentPhotoIndex = 0;
+    const todayKR = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date());   // today in Korea, like "2026-12-23"
+    let year = Number(todayKR.slice(0, 4)), month = Number(todayKR.slice(5, 7)) - 1;                       // open on this month
+    if (year < 2026 || (year === 2026 && month < 9)) { year = 2026; month = 9; }                         // the archive starts in October 2026
+    let lightboxPhotos = [], currentPhotoIndex = 0;
     function dateKey(y, m, d) { return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`; }
     // ===== Gift box: add  function: "gift"  to any message to hide it under a pink gift box =====
     // Add  group: "a"  (any name) to open several gifts together with one tap.
